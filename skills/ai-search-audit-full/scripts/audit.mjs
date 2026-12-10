@@ -37,13 +37,14 @@ import { validateDrops } from "./lib/rubrics.mjs";
 import { codesText, EXPLAIN_LANGS, explainText, isCode } from "./lib/explainCli.mjs";
 import { compareFindings, DEFAULT_HISTORY_DIR, history, historyIndex, historyPack, importHistory, resolveHistoryDir, saveSnapshot } from "./lib/history.mjs";
 import { SITE_READING_SCHEMA } from "./lib/site.mjs";
+import { JUDGEMENT_KEYS, splitJudgement } from "./lib/judgementFile.mjs";
 import { buildSiteExport, buildSiteModel, buildSiteRefusalExport, renderSiteMarkdown, renderSiteRefusal, renderSiteRefusalMarkdown, renderSiteReport, SITE_EXPORT_SCHEMA } from "./lib/siteReport.mjs";
 
 const USAGE = [
-  "Usage: node dist/audit.mjs reading.json [--questions questions.json] [--style style.json] [--brand brand.json] [--reviews reviews.json]",
+  "Usage: node dist/audit.mjs reading.json [--judgement judgement.json | --questions questions.json] [--style style.json] [--brand brand.json] [--reviews reviews.json]",
   '       [--keyword "phrase"] [--html report.html] [--md report.md] [--json export.json]',
   "       [--compare old-export.json] [--history dir | --no-history] [--history-from file|dir …] [--check]",
-  "   or: node dist/audit.mjs --site readings/site.json [--out-dir report] [--questions-dir dir] [--style-dir dir] [--brand brand.json]",
+  "   or: node dist/audit.mjs --site readings/site.json [--out-dir report] [--judgement judgement.json | --questions-dir dir] [--style-dir dir] [--brand brand.json]",
   '       [--reviews reviews.json] [--keyword "phrase"] [--compare old-site.json] [--history dir | --no-history] [--history-from file|dir …] [--check]',
   "   --history-from cannot be combined with --no-history. --drops drops.json takes one page.",
   "   or: node dist/audit.mjs --codes [--lang en|uk|pl]          every finding code with its title",
@@ -53,7 +54,7 @@ const USAGE = [
 
 function parseArgs(argv) {
   const out = { reading: null, html: null, md: null, json: null, questions: null, brand: null, reviews: null, style: null, styleDir: null, keyword: null, check: false, compare: null, history: null, historyFrom: [], noHistory: false, site: null, outDir: "report", questionsDir: null };
-  const takes = { "--html": "html", "--md": "md", "--json": "json", "--questions": "questions", "--brand": "brand", "--reviews": "reviews", "--style": "style", "--drops": "drops", "--explain": "explain", "--lang": "lang", "--style-dir": "styleDir", "--keyword": "keyword", "--compare": "compare", "--history": "history", "--site": "site", "--out-dir": "outDir", "--questions-dir": "questionsDir" };
+  const takes = { "--html": "html", "--md": "md", "--json": "json", "--questions": "questions", "--brand": "brand", "--reviews": "reviews", "--style": "style", "--drops": "drops", "--explain": "explain", "--lang": "lang", "--style-dir": "styleDir", "--keyword": "keyword", "--compare": "compare", "--history": "history", "--site": "site", "--out-dir": "outDir", "--questions-dir": "questionsDir", "--judgement": "judgement" };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (takes[arg]) {
@@ -102,6 +103,11 @@ if (args.site && args.drops) {
   console.error("--drops takes one page; with --site, run the page that needs it on its own.");
   process.exit(1);
 }
+// --judgement: the 4 judgements in 1 file (2.115); the separate files stay for older runs, never both.
+if (args.judgement && (args.questions || args.style || args.brand || args.reviews || args.questionsDir || args.styleDir)) {
+  console.error("--judgement holds questions, style, brand and reviews; give it, or the separate files, not both.");
+  process.exit(1);
+}
 // At most one GET of plugin.json on GitHub a day, about 2 seconds at worst, silent on failure.
 const update = args.check || args.noUpdateCheck ? null : await checkForUpdate({ repo: "ai-search-audit-full", plugin: "ai-search-audit-full", current: SKILL_VERSION });
 if (update) {
@@ -144,6 +150,20 @@ if (historyDir && !args.check) {
 }
 
 /** The judgement files for one reading, each validated against it, or the run stops and says what to fix. */
+const labelOf = (file) => (typeof file === "string" ? file : file.label);
+const judgementInput = args.judgement ? readJson(args.judgement, "judgement") : null;
+/** The sections of --judgement as judge() takes them: {label, data} each, or null when left out. */
+function judgementFiles(slug = null) {
+  let parts;
+  try {
+    parts = splitJudgement(judgementInput, slug);
+  } catch (error) {
+    console.error(`REFUSED   ${args.judgement}: ${error.message}`);
+    process.exit(1);
+  }
+  const where = (k) => (slug && (k === "questions" || k === "style") ? `pages.${slug}.${k}` : k);
+  return Object.fromEntries(JUDGEMENT_KEYS.map((k) => [k, parts[k] ? { label: `${args.judgement} › ${where(k)}`, data: parts[k] } : null]));
+}
 function judge(reading, files, tag = "") {
   const extra = { keyword: args.keyword };
   const modules = textModules(reading, { keyword: args.keyword });
@@ -156,14 +176,14 @@ function judge(reading, files, tag = "") {
   for (const [key, file, validate] of judged) {
     if (!file) continue;
     try {
-      extra[key] = validate(readJson(file, key));
+      extra[key] = validate(typeof file === "string" ? readJson(file, key) : file.data);
     } catch (error) {
-      console.error(`REFUSED   ${file}${tag}: ${error.message}`);
+      console.error(`REFUSED   ${labelOf(file)}${tag}: ${error.message}`);
       process.exit(1);
     }
-    for (const w of extra[key].warnings || []) console.log(`warning   ${file}${tag}: ${w}`);
+    for (const w of extra[key].warnings || []) console.log(`warning   ${labelOf(file)}${tag}: ${w}`);
     const j = extra[key].judgement;
-    console.log(`${key.padEnd(9)} ${file}${tag} ok · judged by ${j.agent || "agent not stated"} · ${j.model || "model not stated"}`);
+    console.log(`${key.padEnd(9)} ${labelOf(file)}${tag} ok · judged by ${j.agent || "agent not stated"} · ${j.model || "model not stated"}`);
   }
   return extra;
 }
@@ -251,7 +271,7 @@ if (args.reading) {
     for (const [k, v] of [["html", args.html], ["md", args.md], ["json", args.json]]) if (v) console.log(`${k.padEnd(9)} ${v}`);
     process.exit(2);
   }
-  const extra = judge(reading, { questions: args.questions, brand: args.brand, reviews: args.reviews, style: args.style });
+  const extra = judge(reading, args.judgement ? judgementFiles() : { questions: args.questions, brand: args.brand, reviews: args.reviews, style: args.style });
   // drops.json: checked against the findings of this very audit, so it is read after the others.
   if (args.drops) {
     try {
@@ -326,7 +346,8 @@ for (const p of manifest.pages) {
   if (reading.ok) {
     const q = args.questionsDir ? join(args.questionsDir, `${p.slug}.json`) : null;
     const st = args.styleDir ? join(args.styleDir, `${p.slug}.json`) : null;
-    extra = judge(reading, { questions: q && existsSync(q) ? q : null, brand: args.brand, reviews: args.reviews, style: st && existsSync(st) ? st : null }, ` [${p.slug}]`);
+    extra = judge(reading, args.judgement ? judgementFiles(p.slug) : { questions: q && existsSync(q) ? q : null, brand: args.brand, reviews: args.reviews, style: st && existsSync(st) ? st : null }, ` [${p.slug}]`);
+    if (args.judgement && !judgementInput.pages?.[p.slug]) console.log(`questions ${p.slug}: not in ${args.judgement} pages; questions and the swap test were not made for this page`);
     if (args.styleDir && !(st && existsSync(st))) console.log(`style     ${p.slug}: no ${p.slug}.json in ${args.styleDir}; the swap test was not made for this page`);
     if (args.questionsDir && !(q && existsSync(q))) console.log(`questions ${p.slug}: no ${p.slug}.json in ${args.questionsDir}; that judgement was not made for this page`);
   }

@@ -17,16 +17,46 @@ export { CRAWLER_UA, FETCH_TIMEOUT_MS, MAX_HTML_BYTES, MAX_REDIRECTS };
  * Buffer in `body` instead of as text.
  */
 export async function guardedFetch(startUrl, opts = {}) {
-  if (!cache || opts.noCache) return rawFetch(startUrl, opts);
+  if (!cache || opts.noCache) return politeFetch(startUrl, opts);
   const key = JSON.stringify([String(startUrl), opts.method || "GET", opts.accept || "*/*", opts.body !== false, Boolean(opts.binary), opts.maxBytes || 0]);
   if (cache.map.has(key)) {
     cache.hits++;
     return cache.map.get(key);
   }
   cache.misses++;
-  const pending = rawFetch(startUrl, opts);
+  const pending = politeFetch(startUrl, opts);
   cache.map.set(key, pending);
   return pending;
+}
+
+// ── at most HOST_CONCURRENCY requests to one host at a time ─────────────────
+// The checks around a page run side by side (2.115), so a slow site no longer costs their sum. A site
+// still never sees more than this many requests from the audit at once, the most the link check
+// already sent before 2.115: a burst is what trips 429s
+// and rate limits, and those would change the findings.
+export const HOST_CONCURRENCY = 5;
+const hosts = new Map();
+const hostOf = (url) => {
+  try {
+    return new URL(url).host.toLowerCase();
+  } catch {
+    return "";
+  }
+};
+async function politeFetch(startUrl, opts) {
+  const host = hostOf(startUrl);
+  let slot = hosts.get(host);
+  if (!slot) hosts.set(host, (slot = { busy: 0, queue: [] }));
+  // A finished request hands its slot straight to the next in line, so no newcomer slips in between.
+  if (slot.busy >= HOST_CONCURRENCY) await new Promise((resolve) => slot.queue.push(resolve));
+  else slot.busy++;
+  try {
+    return await rawFetch(startUrl, opts);
+  } finally {
+    const next = slot.queue.shift();
+    if (next) next();
+    else if (--slot.busy === 0) hosts.delete(host);
+  }
 }
 
 // ── the multi-page cache ─────────────────────────────────────────────────────

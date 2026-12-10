@@ -9,7 +9,7 @@ Version 2.114.
 
 ## Purpose
 
-The skill audits 1 public page, or at most 50 pages of a site, against the published rules of Google, Bing and AI assistants. 2 scripts read and check the pages; you write 4 judgement files (questions, style, brand, reviews). The result is an HTML report with a history; it does not measure what any assistant answers.
+The skill audits 1 public page, or at most 50 pages of a site, against the published rules of Google, Bing and AI assistants. 2 scripts read and check the pages; you write 1 judgement file (questions, style, brand, reviews). The result is an HTML report with a history; it does not measure what any assistant answers.
 
 ## Requirements
 
@@ -33,72 +33,55 @@ R9. Do not volunteer fixes. When asked, point to "Details for specialists"; labe
 
 ## Procedure: one page
 
+For 2 to 50 pages of a site, read `references/site-mode.md` instead.
+
 1. **Read (script).** `node "$SKILL/dist/read.mjs" <url> --out reading.json`
+   - Result: `reading.passages.md` (read this), `judgement.draft.json` (fill it in) and `reading.json` (for the script only: never open it, it is 150 to 200 KB).
    - `--render` adds a render in local Chrome or Chromium; an empty app shell is rendered without it.
-   - Result: `reading.json` and `reviews.template.json`.
-   - On `REFUSED <code>` (exit 2): go to step 7 with no judgement files (see *When the read is refused*). Do not try another URL unless asked.
+   - On `REFUSED <code>` (exit 2): see *When the read is refused*. Do not try another URL unless asked.
    - Saved copy (`--html saved.html --final-url <url>`, `--robots`, `--network`, `--saved-at`): see `references/network-and-limits.md`.
-2. **Write `questions.json` and `style.json` (judgement).** First read the full `text` of every passage in `vs.passages`.
-3. **Write `brand.json` (judgement).** The brand is the site's own name. Answer the 5 fixed questions.
-4. **Write `reviews.json` (judgement)** from `reviews.template.json`.
-5. **Check (script).** `node "$SKILL/dist/audit.mjs" reading.json --questions questions.json --style style.json --brand brand.json --reviews reviews.json --check`
-   - Writes nothing. On `REFUSED <file>: <reason>`, fix that file and run it again. A `warning` is advice.
-6. **Find earlier reports (judgement)** of this skill, any page or site: `report.html`, `index.html`, `export.json`, `site.json`. Look in attached files, the user's folder (Cowork's folder, the outputs folder) and where reports were saved.
-7. **Write the report (script).** `node "$SKILL/dist/audit.mjs" reading.json --questions questions.json --style style.json --brand brand.json --reviews reviews.json --html report.html --md report.md --json export.json`
-   - Add `--history-from <file or folder>` once per report from step 6.
+2. **Judge (judgement).** Read `reading.passages.md` in full. Fill in `judgement.draft.json` and save it as `judgement.json` (see *Judgement file*). This is 1 file write.
+3. **Find earlier reports (judgement)** of this skill, any page or site: `report.html`, `index.html`, `export.json`, `site.json`. Look in attached files, the user's folder (Cowork's folder, the outputs folder) and where reports were saved.
+4. **Write the report (script).** `node "$SKILL/dist/audit.mjs" reading.json --judgement judgement.json --html report.html --md report.md --json export.json`
+   - It checks `judgement.json` before it writes anything. On `REFUSED judgement.json › <section>: <reason>`, edit only that part (an edit, not a new file) and run it again. A `warning` is advice.
+   - Add `--history-from <file or folder>` once per report from step 3.
    - Add `--history <dir>` for another history folder (default `~/.ai-search-audit/history`), or `--no-history` to save nothing. Never both `--no-history` and `--history-from`.
    - Add `--keyword "phrase"` for the user's keyword (default: from the h1), `--compare old-export.json` for an older export.
    - Result: the 3 files, the problems numbered as on the report's map, the export saved in the history.
    - No earlier report and an empty history: tell the user once that the history starts now and the report carries it; keep it and attach it next time.
-8. **Drops (optional judgement).** Only for a finding whose code has a verifier rubric (`node "$SKILL/dist/audit.mjs" --explain <code>` prints it). Read the page where the finding points. If exactly one dropWhen clause clearly holds, write `drops.json`: `{"agent": "…", "model": "…", "drops": [{"finding": "<code>", "clause": "<code>:drop-N", "note": "one sentence in English"}]}`, and run step 7 again with `--drops drops.json` added.
-   - Cite one clause id per drop, word for word. If no clause holds, or you are not sure, do not drop.
-   - Nothing else may be removed, hidden or softened. A code without a rubric cannot be dropped.
-   - On failure: `REFUSED drops.json: <n> problems: …` lists every bad drop. Fix them all, or leave the finding in.
-   - The report keeps every dropped finding in its own group, "Dropped by the agent", with the clause and your note; it is not counted as a problem.
-9. **Show the report** (required). The chat summary goes with it, never instead.
+5. **Drops (optional judgement).** Only for a finding whose code has a verifier rubric (`node "$SKILL/dist/audit.mjs" --explain <code>` prints it). Read the page where the finding points. If exactly 1 dropWhen clause clearly holds, write `drops.json` (`references/judgement-files.md`, *drops.json*) and run step 4 again with `--drops drops.json` added.
+   - Cite 1 clause id per drop, word for word. If no clause holds, or you are not sure, do not drop. Nothing else may be removed, hidden or softened.
+6. **Show the report** (required). The chat summary goes with it, never instead.
 
-## Procedure: a site
-
-1. **Read (script).** `node "$SKILL/dist/read.mjs" --urls urls.txt --out-dir readings` (1 URL per line, `#` comments), or `node "$SKILL/dist/read.mjs" --sitemap https://example.com/sitemap.xml --out-dir readings` (same host; at most 5 child sitemaps).
-   - `--max N` lowers the cap (at most 50). `--delay ms` lengthens the pause (default 1000, at least 500).
-   - Result: `readings/<page>.json`, `readings/site.json`, `readings/reviews.template.json`; prints `evaluated N of M` and what was left out, and why.
-2. **Write judgement files (judgement).** Per page: `questions/<page>.json`, `style/<page>.json` (`<page>` = reading file name without `.json`). Once: `brand.json`, `reviews.json`. A page without its file is audited without that judgement.
-3. **Check (script).** `node "$SKILL/dist/audit.mjs" --site readings/site.json --questions-dir questions --style-dir style --brand brand.json --reviews reviews.json --check`
-4. **Find earlier reports**, as in one-page step 6.
-5. **Write the report (script).** `node "$SKILL/dist/audit.mjs" --site readings/site.json --questions-dir questions --style-dir style --brand brand.json --reviews reviews.json --out-dir report`
-   - Add `--history-from`, `--history <dir>` or `--no-history`, and `--keyword`, as in one-page step 7. `--compare old-site.json` takes an older `site.json`; pages match by URL.
-   - Result: `report/index.html` (the site report), `report/site.md`, `report/site.json`, and `report/pages/<page>.html|md|json`.
-6. **Show the site report**, `report/index.html`.
+Older runs with 4 files (`--questions`, `--style`, `--brand`, `--reviews`) still work; never give them with `--judgement`.
 
 ## When the read is refused
 
-1. Run the report step with no judgement files, show the report, and tell the user the code's line from *Refusal codes*.
+1. Run step 4 with no `--judgement`, show the report, and tell the user the `reason` line that `read.mjs` printed, in their language (all codes: `references/refusals-and-updates.md`).
 2. `unreachable`: also follow *If the page cannot be fetched* in `references/network-and-limits.md`.
 3. `refused_ru_*` and `refused_language_ru`: 1 line in the chat, the report, and stop. Do not analyse the page another way.
-4. Site: `refused_ru_domain`, `refused_ru_hosting` or `refused_ru_audience` after the list refuses the whole site (run stopped, earlier readings deleted, the rest `site_refused`). Run `node "$SKILL/dist/audit.mjs" --site readings/site.json --out-dir report` with no judgement files, show it, say why, and stop.
-5. Site: `refused_language_ru` refuses only that page; continue.
 
-## Judgement files
+## Judgement file
 
-Read `references/judgement-files.md` first: schemas, examples, the 5 brand questions, the review template.
+Read `references/judgement-files.md` before your first `judgement.json`: schemas, examples, the 5 brand questions.
 
-- **All 4:** top-level `agent` (your product) and `model` (your model's name), at most 60 characters each. Questions in the page's language; brand and review answers in English. The script refuses a letter Russian uses and the page's language does not (on a Ukrainian page, the 4 letters only Russian writes); quotes are checked against the page.
-- **questions.json:** `topic`; 8 to 12 questions with `id`, `question`, `axes`, `passage` (the `index` of a passage in `vs.passages`, 0-based, or `null`), `verdict`, `citable`, `quote`, `miss`.
+- **Top level:** `agent` (your product) and `model` (your model's name), at most 60 characters each, once for all 4 sections. Questions in the page's language; brand and review answers in English. The script refuses a letter Russian uses and the page's language does not (on a Ukrainian page, the 4 letters only Russian writes); quotes are checked against the page.
+- **questions:** `topic`; 8 to 12 questions with `id`, `question`, `axes`, `passage` (the `[index]` in `reading.passages.md`, or `null`), `verdict`, `citable`, `quote`, `miss`.
   - `axes`: 1 to 3 of `urgency`, `device`, `object`, `obstacle`; each used somewhere. `verdict`: `complete`, `partial`, `missing`.
   - `quote`: verbatim from that passage, at most 400 characters, none when `missing`.
   - `miss`: every `partial` and `missing` answer, 1 line, at most 200 characters, what the page lacks (the report's answer map).
   - First-person speech, mostly without the keyword, no wake words, no padded duplicates, at least 1 the page probably does not answer. Judge from the passages only.
-- **style.json:** every passage once, `specific` or `generic` by the swap test (would it fit a competitor's page with only the brand changed?). `evidence` verbatim, at most 200 characters; `why` optional. Not an AI detector.
-- **brand.json:** `brand`, `basis: "own_knowledge"`, the 5 questions once each with `knows` and `answer` (at most 1,500 characters).
+- **style:** the draft has 1 row per passage; fill in each: `specific` or `generic` by the swap test (would it fit a competitor's page with only the brand changed?). `evidence` verbatim, at most 200 characters. `why` optional: for `generic`, what is missing (no number, no limit, no name); for `specific`, the fact only this page has. Not an AI detector.
+- **brand:** `brand` (the site's own name), `basis: "own_knowledge"`, the 5 questions of the draft, each with `knows` and `answer` (at most 1,500 characters).
   - Known: `"knows": true`. Half-known: `"knows": true`, and say in the answer that you are not sure ("Not sure: …", "…, but I am not certain"). Unknown: `"knows": false`, `"answer": ""`.
   - The script counts an answer as `"knows": false`, without a refusal, when its first 400 characters disclaim knowledge ("I don't have information", "not familiar with", "unable to find"; more in the reference). "Not sure" and "not certain" do not count.
   - Do not soften a guess into a fact or copy the page.
-- **reviews.json:** the template's platforms, each once, none added or removed; fill in `brand`. Each: `"knows": true` with `rating` on its scale (5; TrustRadius 10; Product Hunt whole upvotes), or `"knows": false`. `reviews` (whole count) optional. Judge each platform separately, from your own knowledge of the brand on that platform.
+- **reviews:** the draft's platforms, each once, none added or removed; fill in `brand`. Each: `"knows": true` with `rating` on its scale (5; TrustRadius 10; Product Hunt whole upvotes), or `"knows": false`. `reviews` (whole count) optional. Judge each platform separately, from your own knowledge of the brand on that platform.
 
 ## Verification
 
-- [ ] Every JSON file was written with the file-writing tool.
-- [ ] The final runs printed no `REFUSED` (a refused read excepted).
+- [ ] `judgement.json` was written with the file-writing tool.
+- [ ] The final run printed no `REFUSED` (a refused read excepted).
 - [ ] The HTML report exists where the user keeps files.
 - [ ] No file holds Russian or a guessed `agent` or `model`.
 
@@ -120,45 +103,21 @@ The report works offline. It opens in English and in the light theme; add `#lang
 
 - First: a blocked crawler (`ai_search_blocked`, `search_engine_blocked`, `robots_unreachable`), `snippet_blocked` or `noindex`.
 - The verdict line and severity counts. Site: pages evaluated of found, left out, problems on most pages.
-- Problems 1 to 5, with where, in the report's words.
-- If you dropped findings (step 8), say how many, and for each the code and the clause id, in 1 line. Never leave a finding out of the summary any other way.
+- Problems 1 to 5, in the report's order. For each, 1 line: the fact on the page (a number, a line or a selector from the report) → what it does to search or AI answers, in plain words → "Details for specialists" in the report holds the fix direction.
+- If you dropped findings (step 5), say how many, and for each the code and the clause id, in 1 line. Never leave a finding out of the summary any other way.
 - Changes since the last run; `--compare` counts; the history size the run prints; if it started empty, that the report carries it.
 - Every cap printed (links past 30, images past 20, alternates past 10, child sitemaps past 5, pages past 50, merged map sections, a failed render).
 - Once: the checks are deterministic, each on a published rule or a named threshold; questions, brand and reviews are your judgement as 1 named model, not ChatGPT, Gemini or Perplexity (the web Brandscope and Reviewscope ask 3).
 - 1 line: Pattern score and band, marker words per 1,000 words, passages you judged generic.
-
-## Updates
-
-- `dist/audit.mjs` checks at most once a day whether a newer version of this skill is published: it asks getlooploop.com, and this repository's `plugin.json` on GitHub when that fails. Nothing about the page is sent; the README's *Update check and usage count* lists what the request carries. Do not mention that request to the user unless asked. When it finds one, it prints a line that starts with `update` on stderr, and the report shows a notice.
-- Then tell the user in 1 line: the running and the new version. Offer the update command for the way the skill was installed, and run it only after the user agrees. Never change, download or overwrite the skill's files yourself.
-  - Claude Code plugin: the user types `/plugin marketplace update ai-search-audit-full`, or you run `claude plugin update ai-search-audit-full@ai-search-audit-full` in the shell. To have it update by itself: `/plugin` > **Marketplaces** > `ai-search-audit-full` > **Enable auto-update**.
-  - skills CLI: `npx skills update ai-search-audit-full`.
-  - Google Antigravity: `agy plugin install https://github.com/Olexan-art/ai-search-audit-full` again.
-  - claude.ai or the desktop app: the user uploads the new zip from https://github.com/Olexan-art/ai-search-audit-full/releases.
-  - A folder copied from a clone: the user runs `git pull` in the clone and copies `skills/ai-search-audit-full` over the old folder.
-  - If you do not know how it was installed, ask; do not guess.
-- The check is off with `--no-update-check`, with `GETLOOPLOOP_NO_UPDATE_CHECK=1`, and when `CI` is set. If the user asks for no network beyond the page, pass `--no-update-check`.
-
-## Refusal codes
-
-| Code | Tell the user |
-|---|---|
-| `invalid_url` | Not a web address; ask for a page's full URL. |
-| `blocked_scheme` | Only http and https pages can be read. |
-| `blocked_host`, `blocked_address` | Not a public page: localhost, a private network or a non-standard port. |
-| `unreachable` | The page could not be reached; it may be down, or the name does not resolve. |
-| `http_error` | An error status, or more than 5 redirects. |
-| `blocked` | The site turns automated readers away (401, 403, 429); retrying will not help. |
-| `not_html` | A file such as a PDF or an image, not an HTML page. |
-| `too_large` | Over the 3 MB ceiling. |
-| `empty` | No readable text once navigation and boilerplate were removed. |
-| `refused_ru_domain`, `refused_ru_hosting`, `refused_ru_audience`, `refused_language_ru` | Not analysed: a Russian domain zone (.ru, .su, .рф, .москва, .moscow) or hosting in Russia (RDAP country RU), both not fetched; a declared Russian-language version (hreflang, og:locale, Content-Language); a page in Russian. |
+- A line that starts with `update`: read `references/refusals-and-updates.md`, *Updates*.
 
 ## References
 
 | File | Read when |
 |---|---|
-| `references/judgement-files.md` | Before writing a judgement file. |
+| `references/judgement-files.md` | Before your first `judgement.json`, or to write `drops.json`. |
+| `references/site-mode.md` | The user asks for 2 to 50 pages, a URL list or a sitemap. |
+| `references/refusals-and-updates.md` | A script prints `REFUSED <code>`, or a line that starts with `update`. |
 | `references/network-and-limits.md` | A fetch fails, no network, a read-only skill folder, a saved copy, or questions on requests and limits. |
 | `references/checks.md` | Questions on a code, a check, a threshold, or why something was flagged. For one code, run `node "$SKILL/dist/audit.mjs" --explain <code>` instead (`--codes` lists them; `--lang uk` or `pl`). |
 | `references/outputs-and-history.md` | Questions on a file, the export format, history, drift or `--compare`. |

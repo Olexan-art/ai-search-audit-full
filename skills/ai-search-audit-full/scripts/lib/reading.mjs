@@ -153,12 +153,18 @@ export async function readAudit({ url, html, finalUrl, robotsText, network, rend
 
   const canonical = vs.technical?.canonical?.resolved || null;
   const pageUrls = [page.url, urlKey, canonical].filter(Boolean);
-  const sitemap = online ? await checkSitemap(page.url, robotsFetched.text, pageUrls, { now: now.getTime() }) : null;
-  const llms = online ? await checkLlms(page.url) : null;
-  const alternates = online ? await checkAlternates(page.url, facts.head.hreflang) : null;
-  const links = online ? await checkLinks(facts.links) : null;
-  const images = online ? await checkImages(facts.images) : null;
-  const site = online ? await checkSite(page.url, facts.extras, { canonical, now: now.getTime(), ogImage: facts.head.og["og:image"] || null }) : null;
+  // Side by side (2.115): each is independent of the others, and net.mjs keeps any one host to
+  // HOST_CONCURRENCY requests at a time, so a slow site costs the longest check, not their sum.
+  const [sitemap, llms, alternates, links, images, site] = online
+    ? await Promise.all([
+        checkSitemap(page.url, robotsFetched.text, pageUrls, { now: now.getTime() }),
+        checkLlms(page.url),
+        checkAlternates(page.url, facts.head.hreflang),
+        checkLinks(facts.links),
+        checkImages(facts.images),
+        checkSite(page.url, facts.extras, { canonical, now: now.getTime(), ogImage: facts.head.og["og:image"] || null }),
+      ])
+    : [null, null, null, null, null, null];
 
   // A single-page app shell: an app root with almost no text, and scripts to fill it. Then the
   // render runs on its own (when a local browser is found), so the JavaScript-only text is measured.

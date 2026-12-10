@@ -140,17 +140,16 @@ For an SEO or AI search audit of a web page or a site, follow skills/ai-search-a
 
 ```
 node dist/read.mjs https://example.com/page --out reading.json
-# агент пише questions.json, style.json, brand.json і reviews.json (схеми в references/judgement-files.md)
-node dist/audit.mjs reading.json --questions questions.json --style style.json --brand brand.json --reviews reviews.json --check
-node dist/audit.mjs reading.json --questions questions.json --style style.json --brand brand.json --reviews reviews.json --html report.html --md report.md --json export.json [--compare old-export.json]
+# агент читає reading.passages.md, заповнює judgement.draft.json і зберігає як judgement.json (схеми в references/judgement-files.md)
+node dist/audit.mjs reading.json --judgement judgement.json --html report.html --md report.md --json export.json [--compare old-export.json]
 ```
 
 Сайт (щонайбільше 50 сторінок):
 
 ```
 node dist/read.mjs --urls urls.txt --out-dir readings          # або: --sitemap https://example.com/sitemap.xml
-# агент пише questions/<сторінка>.json і style/<сторінка>.json для кожної сторінки, а brand.json і reviews.json один раз
-node dist/audit.mjs --site readings/site.json --questions-dir questions --style-dir style --brand brand.json --reviews reviews.json --out-dir report
+# агент читає readings/<page>.passages.md і заповнює readings/judgement.draft.json: бренд і відгуки один раз, питання і стиль для кожної сторінки
+node dist/audit.mjs --site readings/site.json --judgement judgement.json --out-dir report
 ```
 
 **Ввічливість:** сторінки читаються по одній, щонайменше з секундною паузою (`--delay`, не менше 500 мс), довшою, коли robots.txt задає `Crawl-delay` (до 10 с), і лише там, де robots.txt дозволяє `GetLoopLoop` (інакше `*`); якщо robots.txt не відповідає, жодна сторінка цього сайту не читається. Запити, що повторюються між сторінками (robots.txt, sitemap, спільні посилання), беруться з пам’яті.

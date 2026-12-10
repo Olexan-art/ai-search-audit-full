@@ -140,17 +140,16 @@ Jedna strona:
 
 ```
 node dist/read.mjs https://example.com/page --out reading.json
-# agent pisze questions.json, style.json, brand.json i reviews.json (schematy w references/judgement-files.md)
-node dist/audit.mjs reading.json --questions questions.json --style style.json --brand brand.json --reviews reviews.json --check
-node dist/audit.mjs reading.json --questions questions.json --style style.json --brand brand.json --reviews reviews.json --html report.html --md report.md --json export.json [--compare old-export.json]
+# agent czyta reading.passages.md, wypełnia judgement.draft.json i zapisuje jako judgement.json (schematy w references/judgement-files.md)
+node dist/audit.mjs reading.json --judgement judgement.json --html report.html --md report.md --json export.json [--compare old-export.json]
 ```
 
 Serwis (najwyżej 50 stron):
 
 ```
 node dist/read.mjs --urls urls.txt --out-dir readings          # albo: --sitemap https://example.com/sitemap.xml
-# agent pisze questions/<page>.json i style/<page>.json dla każdej strony, a brand.json i reviews.json raz
-node dist/audit.mjs --site readings/site.json --questions-dir questions --style-dir style --brand brand.json --reviews reviews.json --out-dir report
+# agent czyta readings/<page>.passages.md i wypełnia readings/judgement.draft.json: marka i opinie raz, pytania i styl dla każdej strony
+node dist/audit.mjs --site readings/site.json --judgement judgement.json --out-dir report
 ```
 
 **Uprzejmość:** strony są czytane pojedynczo, co najmniej co 1 sekundę (`--delay`, nigdy poniżej 500 ms), dłużej, gdy robots.txt ustawia `Crawl-delay` (do 10 s), i tylko tam, gdzie robots.txt pozwala pobierać `GetLoopLoop` (w przeciwnym razie `*`); jeśli robots.txt nie odpowiada, żadna strona tego serwisu nie zostanie przeczytana. Zapytania powtarzające się między stronami (robots.txt, sitemapa, wspólne linki) są obsługiwane z pamięci.

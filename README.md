@@ -140,17 +140,16 @@ One page:
 
 ```
 node dist/read.mjs https://example.com/page --out reading.json
-# the agent writes questions.json, style.json, brand.json and reviews.json (schemas in references/judgement-files.md)
-node dist/audit.mjs reading.json --questions questions.json --style style.json --brand brand.json --reviews reviews.json --check
-node dist/audit.mjs reading.json --questions questions.json --style style.json --brand brand.json --reviews reviews.json --html report.html --md report.md --json export.json [--compare old-export.json]
+# the agent reads reading.passages.md, fills in judgement.draft.json and saves it as judgement.json (schemas in references/judgement-files.md)
+node dist/audit.mjs reading.json --judgement judgement.json --html report.html --md report.md --json export.json [--compare old-export.json]
 ```
 
 A site (at most 50 pages):
 
 ```
 node dist/read.mjs --urls urls.txt --out-dir readings          # or: --sitemap https://example.com/sitemap.xml
-# the agent writes questions/<page>.json and style/<page>.json for each page, and brand.json and reviews.json once
-node dist/audit.mjs --site readings/site.json --questions-dir questions --style-dir style --brand brand.json --reviews reviews.json --out-dir report
+# the agent reads readings/<page>.passages.md and fills in readings/judgement.draft.json: brand and reviews once, questions and style per page
+node dist/audit.mjs --site readings/site.json --judgement judgement.json --out-dir report
 ```
 
 **Politeness:** pages are read one at a time, at least 1 second apart (`--delay`, never under 500 ms), longer when robots.txt sets a `Crawl-delay` (up to 10 s), and only where robots.txt lets `GetLoopLoop` (else `*`) fetch; a robots.txt that does not answer means no page of that site is read. Requests repeated across pages (robots.txt, the sitemap, shared links) are answered from memory.

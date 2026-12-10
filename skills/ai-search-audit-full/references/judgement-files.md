@@ -1,10 +1,14 @@
-Read this before you write `questions.json`, `style.json`, `brand.json` or `reviews.json`.
+Read this before you fill in `judgement.json` (or, in an older run, `questions.json`, `style.json`, `brand.json` or `reviews.json`).
 
 # The judgement files: schemas, examples and rules
 
-`audit.mjs --check` validates all 4 files against the reading and names any field it refuses. Write every file with the file-writing tool, never a shell heredoc.
+`read.mjs` writes `judgement.draft.json` with every slot it can fill: the review platforms, the 5 brand questions and 1 style row per passage. Fill it in and save it as `judgement.json`. It has 4 sections, `questions`, `style`, `brand` and `reviews`, each with the schema below, without its own `agent` and `model`: those 2 are given once, at the top. A site puts `questions` and `style` under `pages.<page>`.
 
-## All 4 files
+`audit.mjs` validates `judgement.json` against the reading before it writes anything and names the section and field it refuses. Write the file with the file-writing tool, never a shell heredoc; to fix a refusal, edit only that part.
+
+The examples below show each section as a separate file, as older runs gave them (`--questions`, `--style`, `--brand`, `--reviews`); that still works.
+
+## All 4 sections
 
 - `agent`: the product you run in ("Claude Code", "claude.ai", "Codex", "opencode", "Hermes"). `model`: your model's name as you know it. At most 60 characters each.
 - Never guess either. If you do not know one, leave it out; the report then says "model not stated". The report prints the model beside every judgement finding.
@@ -42,7 +46,7 @@ Rules, most often broken first:
 4. No question that is another with words added.
 5. At least 1 question the page probably does not answer.
 
-`--check` warns (does not refuse) when more than half contain the keyword, or when every question is answered.
+The script warns (does not refuse) when more than half contain the keyword, or when every question is answered.
 
 **Judge** each from the passages only, never from what you know:
 
@@ -64,7 +68,7 @@ The report draws these as the **answer map**: 1 row per question, what the page 
 ```
 
 - 1 verdict for **every** passage in `vs.passages`, by the swap test: would it fit a competitor's page with only the brand name changed? Yes: `generic`. `specific`: it holds what only this page could say (a number, a name, a limit, a procedure, a first-hand detail).
-- `evidence`: the deciding words, verbatim, at most 200 characters. `why`: optional, 1 short line in the user's language.
+- `evidence`: the deciding words, verbatim, at most 200 characters. `why`: optional, 1 short line in the user's language. For `generic`, say what is missing (no number, no limit, no name of an integration); for `specific`, name the fact that only this page has. Leave `why` empty rather than repeat the verdict.
 - Judge the passage, not the page or who wrote it. It is not an AI detector; the report says so.
 - The script checks every passage is judged once and every quote is verbatim.
 - *How generated the text sounds*, the report's last block, shows your verdicts beside the Pattern score and the marker words. Where they disagree, it shows both and averages nothing.

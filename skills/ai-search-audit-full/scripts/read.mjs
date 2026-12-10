@@ -16,6 +16,8 @@
 // A refusal still writes its reading, with ok:false and the code, and exits with code 2 (one page).
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { briefPathFor, passagesBrief } from "./lib/passagesBrief.mjs";
+import { judgementDraft, siteJudgementDraft } from "./lib/judgementFile.mjs";
 import { dirname as dirOf, join as joinPath } from "node:path";
 import { reviewsTemplate } from "./lib/reviews.mjs";
 import { join } from "node:path";
@@ -114,6 +116,12 @@ if (!siteMode) {
   // The reviews.json to fill in: every platform, this site's control among them, unnamed.
   if (reading.ok) writeFileSync(joinPath(dirOf(args.out), "reviews.template.json"), JSON.stringify(reviewsTemplate(reading.fetch.finalUrl), null, 2));
   summarise(reading, args.out);
+  // What the agent reads (the passages, not the 150-200 KB reading) and the 1 file it fills in (2.115).
+  if (reading.ok) {
+    writeFileSync(briefPathFor(args.out), passagesBrief(reading));
+    writeFileSync(joinPath(dirOf(args.out), "judgement.draft.json"), JSON.stringify(judgementDraft(reading), null, 2));
+    console.log(`read this ${briefPathFor(args.out)} (never ${args.out}) · fill in judgement.draft.json, save it as judgement.json`);
+  }
   process.exit(reading.ok ? 0 : 2);
 }
 
@@ -152,22 +160,34 @@ if (args.urlList) {
 mkdirSync(args.outDir, { recursive: true });
 const cap = Math.min(max, SITE_PAGE_CAP);
 console.log(`pages     ${list.length} listed · cap ${cap} · one at a time, ${delay} ms apart · robots.txt respected for ${CRAWLER_TOKEN}`);
+const draftPages = [];
 const manifest = await readSite({
   list,
   source,
   max: cap,
   delayMs: delay,
   render: args.render,
-  onPage: (reading, slug) => writeFileSync(join(args.outDir, `${slug}.json`), JSON.stringify(reading, null, 2)),
+  onPage: (reading, slug) => {
+    writeFileSync(join(args.outDir, `${slug}.json`), JSON.stringify(reading, null, 2));
+    if (reading.ok) {
+      writeFileSync(join(args.outDir, `${slug}.passages.md`), passagesBrief(reading));
+      draftPages.push({ slug, reading: { vs: { passages: reading.vs.passages } } });
+    }
+  },
   onProgress: (p) => console.log(p.refused ? `  REFUSED ${p.refused} ${p.url}  (the site; nothing fetched)` : p.skipped ? `  skipped ${p.url}  (${p.skipped})` : `  ${p.ok ? "read   " : `REFUSED ${p.reasonCode}`} ${p.url}  → ${p.slug}.json`),
 });
 for (const p of manifest.pages) p.reading = `${p.slug}.json`;
 // A refused site keeps nothing of its pages: the readings written before the refusal are deleted.
-for (const slug of manifest.discarded || []) rmSync(join(args.outDir, `${slug}.json`), { force: true });
+for (const slug of manifest.discarded || []) for (const ext of [".json", ".passages.md"]) rmSync(join(args.outDir, `${slug}${ext}`), { force: true });
 const file = join(args.outDir, "site.json");
 writeFileSync(file, JSON.stringify(manifest, null, 2));
 // One reviews.json for the whole site: every platform, the site's control among them, unnamed.
-if (!manifest.refused && list.length) writeFileSync(joinPath(args.outDir, "reviews.template.json"), JSON.stringify(reviewsTemplate(list[0]), null, 2));
+if (!manifest.refused && list.length) {
+  writeFileSync(joinPath(args.outDir, "reviews.template.json"), JSON.stringify(reviewsTemplate(list[0]), null, 2));
+  const kept = new Set(manifest.pages.filter((p) => p.ok).map((p) => p.slug));
+  writeFileSync(joinPath(args.outDir, "judgement.draft.json"), JSON.stringify(siteJudgementDraft(list[0], draftPages.filter((p) => kept.has(p.slug))), null, 2));
+  console.log(`read this ${args.outDir}/<slug>.passages.md for each page (never the readings) · fill in ${args.outDir}/judgement.draft.json, save it as judgement.json`);
+}
 console.log(`evaluated ${manifest.evaluated} of ${manifest.total} pages${manifest.leftOut.count ? ` · left out ${manifest.leftOut.count}: ${Object.entries(manifest.leftOut.byReason).map(([r, n]) => `${n} ${r}`).join(", ")}` : ""}`);
 if (source.children?.unread) console.log(`not done  ${source.children.unread} child sitemaps not read (cap ${source.children.cap})`);
 if (manifest.politeness.requestCache?.hits) console.log(`requests  ${manifest.politeness.requestCache.hits} repeated requests answered from this run's memory`);
