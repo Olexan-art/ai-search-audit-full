@@ -23,7 +23,7 @@ import { packScript } from "./history.mjs";
 
 export const SITE_EXPORT_SCHEMA = "getlooploop/ai-search-audit-site@1";
 
-const { P, pair, ext, call, clip, head, sumHead, pinIcon, sevPill, ruleText, documentStart, documentEnd } = parts;
+const { P, pair, ext, call, clip, head, foldStart, FOLD_END, itemHead, pinIcon, sevPill, ruleText, documentStart, documentEnd } = parts;
 const en = (n, one, many) => `${fmtEn(n)} ${n === 1 ? one : many}`;
 const uk = (n, a, b, c) => `${fmtUk(n)} ${ukForm(n, a, b, c)}`;
 const pl = (n, a, b, c) => `${fmtPl(n)} ${plForm(n, a, b, c)}`;
@@ -85,7 +85,6 @@ const S = {
   checked: [(d) => `checked ${d}`, (d) => `перевірено ${d}`, (d) => `sprawdzono ${d}`],
   openPage: ["page report", "звіт сторінки", "raport strony"],
   notesN: [(n) => en(n, "note", "notes"), (n) => uk(n, "зауваження", "зауваження", "зауважень"), (n) => pl(n, "uwaga", "uwagi", "uwag")],
-  seePages: ["See the pages", "Переглянути сторінки", "Zobacz strony"],
   cardBlock: [(b, n) => `${b} of ${n} pages have a problem that blocks search or AI`, (b, n) => `${b} із ${n} сторінок мають проблему, що блокує пошук або ШІ`, (b, n) => `Strony z problemem blokującym wyszukiwarkę lub AI: ${b} z ${n}`],
   cardHide: [(b, n) => `${b} of ${n} pages hide text from AI`, (b, n) => `${b} із ${n} сторінок ховають текст від ШІ`, (b, n) => `Strony ukrywające tekst przed AI: ${b} z ${n}`],
   cardOk: ["Search engines and AI can reach and read every page", "Пошукові системи й ШІ можуть дістатися до кожної сторінки й прочитати її", "Wyszukiwarki i AI mogą dotrzeć do każdej strony i ją przeczytać"],
@@ -97,7 +96,7 @@ const S = {
   cardNoSite: ["No site-wide problem among the audited pages", "Серед перевірених сторінок проблем на рівні сайту немає", "Wśród sprawdzonych stron nie ma problemów na poziomie serwisu"],
   cardSiteNot: [(n) => `${en(n, "site-wide check", "site-wide checks")} could not run`, (n) => `${uk(n, "перевірку", "перевірки", "перевірок")} на рівні сайту не виконано`, (n) => `nie wykonano: ${pl(n, "sprawdzenie", "sprawdzenia", "sprawdzeń")} na poziomie serwisu`],
   cardSiteSub: ["Titles, links, hreflang and canonicals between the pages", "Title, посилання, hreflang і canonical між сторінками", "Title, linki, hreflang i canonical między stronami"],
-  allSub: ["What was audited · Pages × problems · Problems on one page · Severity", "Що перевірено · Сторінки × проблеми · Проблеми на одній сторінці · Серйозність", "Co sprawdzono · Strony × problemy · Problemy na jednej stronie · Waga"],
+  allSub: ["Pages × problems · Problems on one page · Severity", "Сторінки × проблеми · Проблеми на одній сторінці · Серйозність", "Strony × problemy · Problemy na jednej stronie · Waga"],
   cannotSite: ["Each page report lists what one page's check cannot see; the site audit adds one limit: at most 50 pages, every page left out listed above.", "Кожен звіт сторінки перелічує, чого не бачить перевірка однієї сторінки; аудит сайту додає одне обмеження: щонайбільше 50 сторінок, і кожну пропущену перелічено вище.", "Każdy raport strony wymienia, czego nie widzi sprawdzenie jednej strony; audyt serwisu dodaje jedno ograniczenie: najwyżej 50 stron, a każda pominięta jest wymieniona wyżej."],
 };
 
@@ -195,15 +194,15 @@ function pagesBlock(sm) {
     const cmp = p.compare ? ` · <a href="${pageLink(p, "#compare")}">${P(call(S.cmpN, p.compare.fixed, p.compare.new))}</a>` : "";
     return `<li id="page-${esc(p.slug)}"><span class="i">${p.i}</span><span><a href="${pageLink(p)}">${esc(p.url)}</a>${p.title ? `<span class="pt">${esc(clip(p.title, 120))}</span>` : ""}${!p.ok ? `<span class="pt mono">${esc(p.reasonCode)}</span>` : ""}</span><span class="cnts">${counts}${drift}${first}${cmp}</span></li>`;
   });
-  return `<section class="sum" id="pages" aria-labelledby="h-pages">${sumHead("h-pages", S.pages, call(S.pagesN, sm.pages.length))}<ol class="pages-list">${items.join("")}</ol></section>`;
+  return `${foldStart("pages", "h-pages", S.pages, call(S.pagesN, sm.pages.length), { wide: true })}<ol class="pages-list">${items.join("")}</ol>${FOLD_END}`;
 }
 
 const codeTitle = (code) => explain(code).t;
 
 function repeatedBlock(sm) {
-  const o = [`<section class="sum" id="repeated" aria-labelledby="h-repeated">${sumHead("h-repeated", S.repeated, S.repeatedSub)}`];
+  const o = [foldStart("repeated", "h-repeated", S.repeated.map((t) => `${t} (${sm.repeated.length})`), S.repeatedSub, { wide: true })];
   if (!sm.repeated.length) {
-    o.push(`<p class="none-found">${P(S.noneRepeated)}</p></section>`);
+    o.push(`<p class="none-found">${P(S.noneRepeated)}</p>${FOLD_END}`);
     return o.join("\n");
   }
   o.push('<ul class="rep">');
@@ -214,10 +213,10 @@ function repeatedBlock(sm) {
       return `<a class="chip mapchip" href="${pageLink(p, `#pin-${esc(x.id)}`)}">${p.i} · ${esc(clip(p.path, 40))}</a>`;
     });
     o.push(
-      `<li id="rep-${esc(c.code)}"><span class="sev ${c.worst}">${P(SEV[c.worst])}</span><div class="prow-main"><span class="prow-t"><span>${P(e.t)}</span><span class="np">${P(call(S.onPages, c.pages.size))}</span></span><p class="prow-w">${P(e.d)}</p><div class="pg">${chips.join("")}</div><p class="rule"><span class="lbl">${P(UI.ruleSays)}</span> ${ruleText(c.sample)}</p>${siteSpec(c)}</div></li>`,
+      `<li id="rep-${esc(c.code)}">${itemHead(c.worst, `<span>${P(e.t)}</span><span class="np">${P(call(S.onPages, c.pages.size))}</span>`)}<div class="prow-main"><p class="prow-w">${P(e.d)}</p><div class="pg">${chips.join("")}</div><p class="rule"><span class="lbl">${P(UI.ruleSays)}</span> ${ruleText(c.sample)}</p>${siteSpec(c)}</div></details></li>`,
     );
   }
-  o.push("</ul></section>");
+  o.push("</ul>", FOLD_END);
   return o.join("\n");
 }
 
@@ -252,7 +251,7 @@ function singleBlock(sm) {
   const items = sm.single.map((c) => {
     const x = [...c.pages.values()][0];
     const p = sm.pages.find((y) => y.slug === x.slug);
-    return `<li id="one-${esc(c.code)}"><span class="sev ${c.worst}">${P(SEV[c.worst])}</span><div class="prow-main"><span class="prow-t"><span>${P(x.label)}</span></span><p class="prow-p">${P(codeTitle(c.code))} · <a class="chip mapchip" href="${pageLink(p, `#pin-${esc(x.id)}`)}">${p.i} · ${esc(clip(p.path, 40))}</a></p></div></li>`;
+    return `<li id="one-${esc(c.code)}"><div class="one-i"><span class="sev ${c.worst}">${P(SEV[c.worst])}</span><div class="prow-main"><span class="prow-t"><span>${P(x.label)}</span></span><p class="prow-p">${P(codeTitle(c.code))} · <a class="chip mapchip" href="${pageLink(p, `#pin-${esc(x.id)}`)}">${p.i} · ${esc(clip(p.path, 40))}</a></p></div></div></li>`;
   });
   return `<section class="panel" id="single" aria-labelledby="h-single">${head("h-single", S.single, call(S.findingsN, sm.single.length))}<ul class="rep">${items.join("")}</ul></section>`;
 }
@@ -265,9 +264,20 @@ function totalsBlock(sm) {
 }
 
 /** The site report HTML (index.html of the output folder), in the page report's summary-first layout. */
+/** What to do first on the whole site: the most serious problems, the ones on more pages before the others. */
+function firstBlock(sm) {
+  const all = [
+    ...(sm.siteWide?.findings || []).map((f) => ({ id: `sw-${f.code}`, sev: f.severity, n: f.slugs.length, t: SITE_EXPLAIN[f.code].t })),
+    ...sm.repeated.map((c) => ({ id: `rep-${c.code}`, sev: c.worst, n: c.pages.size, t: codeTitle(c.code) })),
+    ...sm.single.map((c) => ({ id: `one-${c.code}`, sev: c.worst, n: 1, t: [...c.pages.values()][0].label })),
+  ].sort((a, b) => SEVERITY_RANK[b.sev] - SEVERITY_RANK[a.sev] || b.n - a.n);
+  const rows = all.slice(0, 3).map((x, i) => `<li class="tr"><div class="tr-m"><span class="tn ${x.sev}" aria-hidden="true">${i + 1}</span><span class="tl">${P(x.t)}</span><span class="tp">${sevPill(x.sev)}</span><span class="tloc">${P(call(S.onPages, x.n))}</span><a class="btn btn-out btn-sm tr-b" href="#${esc(x.id)}">${P(LITE.showInList)}<span aria-hidden="true"> ›</span></a></div></li>`);
+  return `<section class="sum" id="review-first" aria-labelledby="h-first"><h2 id="h-first">${P(LITE.first)}</h2>${rows.length ? `<ol class="trows" id="top-rows">${rows.join("")}</ol>` : `<p class="none-found">${P(S.verdictNone)}</p>`}</section>`;
+}
+
 export function renderSiteReport(sm) {
   const m = sm.manifest;
-  const { CARD_ICON, LIST_ICON, CHEV } = parts;
+  const { CARD_ICON } = parts;
   let host = "";
   try {
     host = new URL(sm.pages[0]?.url || m.source.input).hostname;
@@ -286,10 +296,10 @@ export function renderSiteReport(sm) {
       `${sm.update ? `<p class="lite-meta update" role="status">${P([sm.update.notice.en, sm.update.notice.uk, sm.update.notice.pl])}</p>` : ""}`,
       `<p class="lede" id="subtitle">${P([`${S.evaluated[0](m.evaluated, m.total)} · ${S.notesN[0](total)}`, `${S.evaluated[1](m.evaluated, m.total)} · ${S.notesN[1](total)}`, `${S.evaluated[2](m.evaluated, m.total)} · ${S.notesN[2](total)}`])}</p>`,
       `<ul class="sevrow" id="sev-counts" ${parts.attrPair("aria-label", UI.severity[0], UI.severity[1], UI.severity[2])}>${sevs}</ul>`,
-      `<p class="cta-row"><a class="btn btn-primary" id="see-pages" href="#pages">${P(S.seePages)}<span aria-hidden="true"> ↓</span></a></p>`,
       "</header>",
     ].join("\n"),
   );
+  o.push(firstBlock(sm));
   // Three cards: the pages that block, the problems shared by pages, the problems only the set shows.
   const blockPages = sm.pages.filter((p) => p.blocking);
   const hidePages = sm.pages.filter((p) => p.hides);
@@ -301,23 +311,24 @@ export function renderSiteReport(sm) {
     { id: "brand", state: sm.siteWide ? worst(sw.map((f) => f.severity)) : "na", title: sw.length ? call(S.cardSite, sw.length) : S.cardNoSite, status: sm.siteWide?.notChecked.length ? call(S.cardSiteNot, sm.siteWide.notChecked.length) : S.cardSiteSub },
   ];
   o.push(`<section class="sum" id="means" aria-labelledby="h-means"><h2 id="h-means">${P(LITE.means)}</h2><ul class="cards" id="cards">${cards.map((c) => `<li class="card ${c.state}" id="card-${c.id}"><span class="card-i">${CARD_ICON[c.id]}</span><span class="card-t"><h3>${P(c.title)}</h3><span class="card-s">${P(c.status)}</span></span></li>`).join("")}</ul></section>`);
-  o.push(pagesBlock(sm));
-  o.push(siteWideBlock(sm));
+  o.push('<div class="folds">');
   o.push(repeatedBlock(sm));
+  o.push(siteWideBlock(sm));
+  o.push(pagesBlock(sm));
   o.push(
     [
-      `<details class="allc" id="all-checks">`,
-      `<summary class="allc-s"><span class="allc-i">${LIST_ICON}</span><span class="allc-t"><h2 id="h-all">${P(LITE.all)}</h2><span class="sub">${P(S.allSub)}</span></span>${CHEV}</summary>`,
-      '<div class="allc-b">',
-      coverageBlock(sm),
+      foldStart("all-checks", "h-all", LITE.all, S.allSub),
       matrixBlock(sm),
       singleBlock(sm),
       '<div class="lcharts">',
       totalsBlock(sm),
       "</div>",
+      FOLD_END,
+      foldStart("method", "h-method", UI.howChecked, call(S.evaluated, sm.manifest.evaluated, sm.manifest.total)),
+      coverageBlock(sm),
       `<section class="panel" id="cannot-see" aria-labelledby="h-cannot">${head("h-cannot", UI.cannot)}<p class="capnote">${P(S.cannotSite)}</p></section>`,
+      FOLD_END,
       "</div>",
-      "</details>",
     ].join("\n"),
   );
   if (sm.historyPack) o.push(packScript(sm.historyPack));

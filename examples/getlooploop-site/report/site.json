@@ -1,14 +1,15 @@
 {
   "schema": "getlooploop/ai-search-audit-site@1",
   "pageSchema": "getlooploop/ai-search-audit@1",
-  "skillVersion": "2.110",
+  "skillVersion": "2.116",
+  "update": null,
   "producedBy": "ai-search-audit skill, Lite (local; deterministic checks, and the agent's own judgement where marked; the scripts call no model)",
   "edition": "full",
   "createdAt": "2026-10-17T12:59:46.029Z",
-  "rulesChecked": "2026-10-17",
+  "rulesChecked": "2026-11-14",
   "source": {
     "kind": "urls",
-    "input": "getlooploop-site/urls.txt",
+    "input": null,
     "listed": 3
   },
   "cap": 50,
@@ -759,7 +760,7 @@
             "name": "Google Crawling Infrastructure: HTTP status codes",
             "url": "https://developers.google.com/crawling/docs/troubleshooting/http-status-codes"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -829,7 +830,7 @@
             "name": "HTML Standard: the nav element",
             "url": "https://html.spec.whatwg.org/multipage/sections.html#the-nav-element"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -899,7 +900,7 @@
             "name": "Google Search Central: introduction to structured data",
             "url": "https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -933,7 +934,7 @@
             "name": "Google Search Central: creating helpful, reliable, people-first content",
             "url": "https://developers.google.com/search/docs/fundamentals/creating-helpful-content"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -967,7 +968,7 @@
             "name": "Google Search Central: documentation updates (FAQ rich result, 7 May 2026)",
             "url": "https://developers.google.com/search/updates"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -1040,7 +1041,19 @@
           "source": {
             "name": "This skill's rule (README, the thresholds)",
             "url": "https://github.com/Olexan-art/ai-search-audit#this-skills-own-thresholds"
-          }
+          },
+          "also": [
+            {
+              "kind": "quote",
+              "quote": "For scripts that are not needed immediately (e.g., analytics, ads, or below-the-fold widgets), add fetchpriority=\"low\" and ensure they have a async, defer, or module attribute to avoid blocking.",
+              "source": {
+                "name": "modern-web-guidance: optimize script priority",
+                "url": "https://github.com/GoogleChrome/modern-web-guidance/blob/4dd968349e54ca45a05dd5c818fb035c9054b022/skills/modern-web-guidance/guides/performance/optimize-script-priority.md"
+              },
+              "checked": "2026-11-14",
+              "language": "en"
+            }
+          ]
         },
         "fixDirection": {
           "en": "Cut inline JSON, SVG and CSS bulk; defer, async or drop scripts; lazy-load widgets below the fold.",
@@ -1109,7 +1122,7 @@
             "name": "Google Search Central: documentation updates (FAQ rich result, 7 May 2026)",
             "url": "https://developers.google.com/search/updates"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -1143,7 +1156,7 @@
             "name": "MDN: X-Content-Type-Options",
             "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Content-Type-Options"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -1266,7 +1279,7 @@
             "kind": "quote",
             "src": "gLinks",
             "quote": "so that Google can find other pages on your site via the links on your page",
-            "checked": "2026-10-17"
+            "checked": "2026-11-14"
           },
           "fixDirection": {
             "en": "Link the page from its parent section, navigation or related pages with a crawlable <a href>.",

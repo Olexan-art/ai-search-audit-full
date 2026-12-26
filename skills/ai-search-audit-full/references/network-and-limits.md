@@ -21,8 +21,9 @@ Nothing else. The report and the export show every cap.
 **Per site:**
 
 - The same for each page; the DNS lookup and the RDAP request once per host.
-- At most 50 pages, 1 at a time.
-- The pause between pages is 1 second by default, at least 0.5 seconds (`--delay` in milliseconds). A robots.txt `Crawl-delay` makes it longer, up to 10 seconds.
+- At most 50 pages: the first alone, then at most 3 at once on a host (`--parallel`), each started at least 0.5 seconds after the last (`--delay` in milliseconds).
+- A robots.txt `Crawl-delay` makes it 1 page at a time with that pause, up to 10 seconds.
+- After HTTP 429, or a 503 with `Retry-After`, the audit waits as long as the site asks (at most 30 seconds) and goes on with 1 request at a time. After 5 such answers, or when the site asks for a longer wait, it stops asking that host; the pages not read are listed as left out.
 - Only pages robots.txt allows this skill's crawler (`GetLoopLoop`, else the `*` group) to fetch.
 - A request already answered in the run (robots.txt, the sitemap, shared links) is answered from memory.
 

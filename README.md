@@ -2,11 +2,11 @@ English · [Українська](README.uk.md) · [Polski](README.pl.md)
 
 # AI Search Audit Full
 
-AI Search Audit Full **2.115**, an Agent Skill from [GetLoopLoop](https://www.getlooploop.com) for claude.ai and the Claude desktop app, Claude Code, Codex, opencode, Hermes Agent and other agents that load `SKILL.md` skills. Versions count in thousandths (2.101, 2.102, …).
+AI Search Audit Full **2.116**, an Agent Skill from [GetLoopLoop](https://www.getlooploop.com) for claude.ai and the Claude desktop app, Claude Code, Codex, opencode, Hermes Agent and other agents that load `SKILL.md` skills. Versions count in thousandths (2.101, 2.102, …).
 
 Before Google, Bing or an AI assistant can show or quote a page, a crawler has to be allowed in, the page has to say what it is, and the text has to survive the machine's reading. `ai-search-audit-full` checks public pages against the published rules for all three, adds three readings only an AI can make (the questions people ask, how the agent's own model describes the brand, and what it believes about the brand's reviews), and explains every problem it finds: what is wrong and why it matters, what the rule says in its source's own words, and, for specialists, which way the fix goes. It audits one page or up to 50 pages of a site, compares a run with an older one, and keeps a local history so each report shows what changed since the last run. At the bottom of every page report, *How generated the text sounds* puts the Pattern score, the words language models overuse and the agent's swap test side by side. The reports read in English, Ukrainian or Polish.
 
-This is the Full edition. It is built on the public [Lite](https://github.com/Olexan-art/ai-search-audit) (2.113) and runs every Lite check.
+This is the main edition: take it for an audit of a site or of a page. [Lite](https://github.com/Olexan-art/ai-search-audit) (2.114) is a quick check of one page: the same checks, with no explanations, no fixes and no history.
 
 ![A page report from the example run: the headline, what it means for you, the findings to review first and where on the page they are](docs/ai-search-audit-full-light-1280.png)
 
@@ -17,13 +17,13 @@ This is the Full edition. It is built on the public [Lite](https://github.com/Ol
 | Every problem | a short label, a severity, a place | plus **What goes wrong**: a plain description for juniors and managers, with no advice |
 | The rule | in the export only | **What the rule says**: a short verbatim quote from the official source with its link and the date it was checked, or "This skill's rule" where nobody publishes one (86 quotes and 6 supporting ones, all matched word for word on 14 November 2026: the modern-web-guidance quotes against the guides at a pinned commit, the rest against the live pages) |
 | Fixes | none | a **fix direction**, technical and terse, only inside each problem's collapsed "Details for specialists" |
-| Pages | one | **up to 50 per site**, from a URL list or a sitemap, read one at a time with robots.txt respected; the cap is reported as evaluated / total, with every page left out and why |
+| Pages | one | **up to 50 per site**, from a URL list or a sitemap, at most 3 at once, with robots.txt, `Crawl-delay` and `Retry-After` respected; the cap is reported as evaluated / total, with every page left out and why |
 | The site | — | a **site report**: pages × problems, problems repeated across pages grouped as "on N pages", and checks only a set of pages can make (duplicate titles, descriptions and h1s, orphan pages, link depth, hreflang pairs, canonical chains, internal links through redirects, thin pages) |
 | Before/after | — | `--compare old-export.json`: fixed, new and unchanged findings per page |
 | How generated the text sounds | the same block | the same block on every page of a site, the swap test from `style/<page>.json` |
-| History | — | every run saved as a snapshot in the user's own folder, which a new chat, a new folder or a new version of the skill does not reset, and carried inside every report; a **timeline** per page, **what changed since the last run** (title, description, canonical, h1, words, schema types, robots.txt and each bot, hreflang, passages new, lost and changed, findings fixed, new and unchanged), and **every audit in the history**, one row per address, any page and any site |
+| History | — | every run saved as a snapshot in the user's own folder, which a new chat, a new folder or a new version of the skill does not reset, and this site's runs carried inside its report; a **timeline** per page, **what changed since the last run** (title, description, canonical, h1, words, schema types, robots.txt and each bot, hreflang, passages new, lost and changed, findings fixed, new and unchanged), and **the audited pages of this site**, one row per address |
 
-In the report, every finding in *Review these first* and in the selected place opens to its plain description and what the rule says; the history and before/after follow *Where on the page*; the fix directions sit in each problem's details for specialists, inside *All checks and technical details*.
+The report opens with the result: the headline, the severity counts, what to review first and what it means. Everything else is folded to one line per section: the places on the page, before and after, the history, *All problems* (each with its description, the rule and, in its details for specialists, the fix direction), all checks. The method is the last section. Printed, everything is open.
 
 Everything stays local: no server, no upload. The scripts call no model; the judgement parts are written by the agent running the skill, and marked with its model.
 
@@ -35,9 +35,9 @@ The **answer map** puts the questions people ask in one table: whether the page 
 
 ![Where on the page, with each zone shaded by the weight of its findings](docs/ai-search-audit-full-heat-1280.png)
 
-![The history of a page: two runs, what changed between them, and every audit in the history](docs/ai-search-audit-full-history-1280.png)
+![The history of a page: two runs, what changed between them, and the audited pages of this site](docs/ai-search-audit-full-history-1280.png)
 
-How generated the text sounds, at the bottom of each page report: the Pattern score, the marker words, the swap test and every passage with its evidence. Not an authorship detector, and the block says so:
+How generated the text sounds, a section of each page report: the Pattern score, the marker words, the swap test and every passage with its evidence. Not an authorship detector, and the block says so:
 
 ![How generated the text sounds](docs/ai-search-audit-full-generated-1280.png)
 
@@ -45,7 +45,7 @@ The site report:
 
 ![The site report of the example run](docs/ai-search-audit-full-site-1280.png)
 
-Every report opens light, with a dark theme on the toggle, and reads in English, Ukrainian or Polish.
+Every report follows the system's light or dark theme, with a toggle, and reads in English, Ukrainian or Polish.
 
 ## Examples
 
@@ -152,9 +152,9 @@ node dist/read.mjs --urls urls.txt --out-dir readings          # or: --sitemap h
 node dist/audit.mjs --site readings/site.json --judgement judgement.json --out-dir report
 ```
 
-**Politeness:** pages are read one at a time, at least 1 second apart (`--delay`, never under 500 ms), longer when robots.txt sets a `Crawl-delay` (up to 10 s), and only where robots.txt lets `GetLoopLoop` (else `*`) fetch; a robots.txt that does not answer means no page of that site is read. Requests repeated across pages (robots.txt, the sitemap, shared links) are answered from memory.
+**Politeness:** pages are read at most 3 at once per host (`--parallel`) and at least 0.5 seconds apart (`--delay`), one at a time when robots.txt sets a `Crawl-delay` (up to 10 s), and slower after a 429 or `Retry-After`; and only where robots.txt lets `GetLoopLoop` (else `*`) fetch; a robots.txt that does not answer means no page of that site is read. Requests repeated across pages (robots.txt, the sitemap, shared links) are answered from memory.
 
-**History:** every `audit.mjs` run saves its export under `~/.ai-search-audit/history/<host>/<path>/<date>.json` (or `$AI_SEARCH_AUDIT_HISTORY`; `--history dir` for another folder, `--no-history` for none). The folder is the user's own, never the skill's, so updating the skill keeps it; a folder an older version left in the working directory is copied in. Every report also carries the whole history, so where a chat's disk does not survive (claude.ai, a fresh Cowork sandbox), the next run takes it back from an earlier report: `--history-from report.html` (or a folder of reports, exports or `site.json`), whichever page or site it was about. Auditing the same reading again rewrites its snapshot. Delete the folder to delete the history.
+**History:** every `audit.mjs` run saves its export under `~/.ai-search-audit/history/<host>/<path>/<date>.json` (or `$AI_SEARCH_AUDIT_HISTORY`; `--history dir` for another folder, `--no-history` for none). The folder is the user's own, never the skill's, so updating the skill keeps it; a folder an older version left in the working directory is copied in. Every report also carries the history of its own site, so where a chat's disk does not survive (claude.ai, a fresh Cowork sandbox), the next run takes it back from an earlier report: `--history-from report.html` (or a folder of reports, exports or `site.json`), whichever page of the site it was about. A report never holds another site's audits or a path of your computer; `node dist/audit.mjs --list-history` prints the pages of every site, in the terminal only. Auditing the same reading again rewrites its snapshot. Delete the folder to delete the history.
 
 ### This skill's own thresholds
 

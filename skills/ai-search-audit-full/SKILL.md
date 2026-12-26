@@ -1,9 +1,9 @@
 ---
 name: ai-search-audit-full
-description: Audits 1 public web page, or at most 50 pages of a site, for search and AI search (SEO and GEO): robots.txt for AI crawlers, noindex, snippets, sitemap, links, images, structured data, hreflang, how an AI retriever reads the page, and the agent's reading of questions, brand and reviews. Each problem has its rule source and a fix direction; a history is kept. Use for an SEO or GEO audit, AI search readiness, why Google, ChatGPT or Perplexity do not show or quote a page, or what changed since the last audit. Also «SEO-аудит сайту», «audyt SEO serwisu». For passages only, use vectorscope. For a quick check of 1 page, use ai-search-audit.
+description: The main AI Search Audit: use it for any SEO or GEO audit, of a whole site (up to 50 pages) or of 1 page in depth. Checks robots.txt for AI crawlers, noindex, snippets, sitemap, links, images, structured data, hreflang, how an AI retriever reads the page, and the agent's reading of questions, brand and reviews. Each problem has its rule source and a fix direction; a history is kept. Use for an SEO audit of my site or page, a GEO audit, AI search readiness, why Google, ChatGPT or Perplexity do not show or quote a site or page, how to fix it, or what changed since the last audit. Also «SEO-аудит сайту», «аудит сторінки», «audyt SEO serwisu». Not for passages only: use vectorscope. Not for a request that says quick or short check of 1 page: use ai-search-audit.
 ---
 
-Version 2.115.
+Version 2.116.
 
 # AI Search Audit (Full)
 
@@ -17,7 +17,7 @@ The skill audits 1 public page, or at most 50 pages of a site, against the publi
 - Install: none. `dist/read.mjs` and `dist/audit.mjs` (with `dist/chunks/`) run with plain `node`.
 - `$SKILL` is the folder of this file: `${CLAUDE_SKILL_DIR}` in Claude Code, the path you read it from on claude.ai.
 - Work in a writable directory of your own. Call the scripts by their path.
-- Network: the page, bounded site files and links, 1 DNS lookup, 1 RDAP request to `rdap.org` (the site's IP). Nothing is uploaded. Site pages: 1 at a time, 1 second apart by default (at least 0.5), only where robots.txt allows.
+- Network: the page, bounded site files and links, 1 DNS lookup, 1 RDAP request to `rdap.org` (the site's IP). Nothing is uploaded. Site pages: at most 3 at once and at least 0.5 seconds apart, 1 at a time where robots.txt sets a `Crawl-delay`, slower after a 429, only where robots.txt allows.
 
 ## Rules
 
@@ -97,7 +97,7 @@ If the user or caller said not to publish or open anything, stop when the HTML f
 - **Claude Code:** publish only `report.html` with an HTML or artifact tool, if there is one, and give the link (for a site, open `index.html` locally). Otherwise run `start "" "<absolute path>"` (Windows), `open "<absolute path>"` (macOS) or `xdg-open "<absolute path>"` (Linux), and give the path.
 - **Codex, opencode, Hermes Agent or any other agent:** give the absolute path and offer to open it. Name the other files only if asked.
 
-The report works offline. It opens in English and in the light theme; add `#lang=uk`, `#lang=pl` or `#theme=dark` (`report.html#lang=pl&theme=dark`). Give a Ukrainian or Polish user that `#lang`.
+The report works offline. It opens in English and in the light or dark theme the system uses; add `#lang=uk`, `#lang=pl`, `#theme=light` or `#theme=dark` (`report.html#lang=pl&theme=dark`). Give a Ukrainian or Polish user that `#lang`.
 
 ## Chat summary
 
@@ -105,7 +105,7 @@ The report works offline. It opens in English and in the light theme; add `#lang
 - The verdict line and severity counts. Site: pages evaluated of found, left out, problems on most pages.
 - Problems 1 to 5, in the report's order. For each, 1 line: the fact on the page (a number, a line or a selector from the report) → what it does to search or AI answers, in plain words → "Details for specialists" in the report holds the fix direction.
 - If you dropped findings (step 5), say how many, and for each the code and the clause id, in 1 line. Never leave a finding out of the summary any other way.
-- Changes since the last run; `--compare` counts; the history size the run prints; if it started empty, that the report carries it.
+- Changes since the last run; `--compare` counts; the history size the run prints; if it started empty, that the report carries it (this site's runs only, never another site's).
 - Every cap printed (links past 30, images past 20, alternates past 10, child sitemaps past 5, pages past 50, merged map sections, a failed render).
 - Once: the checks are deterministic, each on a published rule or a named threshold; questions, brand and reviews are your judgement as 1 named model, not ChatGPT, Gemini or Perplexity (the web Brandscope and Reviewscope ask 3).
 - 1 line: Pattern score and band, marker words per 1,000 words, passages you judged generic.

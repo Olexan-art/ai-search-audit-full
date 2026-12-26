@@ -1,6 +1,7 @@
 {
   "schema": "getlooploop/ai-search-audit@1",
-  "skillVersion": "2.110",
+  "skillVersion": "2.116",
+  "update": null,
   "producedBy": "ai-search-audit skill, Lite (local; deterministic checks, and the agent's own judgement where marked; the scripts call no model)",
   "createdAt": "2026-10-17T12:59:27.061Z",
   "edition": "full",
@@ -25,8 +26,11 @@
     "blocking": 0,
     "high": 0,
     "medium": 7,
-    "low": 12
+    "low": 12,
+    "dropped": 0
   },
+  "dropped": [],
+  "dropJudgement": null,
   "tiles": [
     {
       "id": "classic",
@@ -139,7 +143,7 @@
             "name": "Google Crawling Infrastructure: HTTP status codes",
             "url": "https://developers.google.com/crawling/docs/troubleshooting/http-status-codes"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -210,7 +214,7 @@
             "name": "Google Search Central: introduction to structured data",
             "url": "https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -513,7 +517,7 @@
             "name": "HTML Standard: the nav element",
             "url": "https://html.spec.whatwg.org/multipage/sections.html#the-nav-element"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -521,6 +525,24 @@
           "uk": "Обгорніть списки посилань у <nav> (або <aside>) поза основним потоком тексту.",
           "audience": "specialists"
         }
+      },
+      "rubric": {
+        "keepWhen": [
+          {
+            "id": "nav_in_content:keep-1",
+            "text": "The short lines are menu items, tag lists, breadcrumbs, share buttons or link lists inside the main text."
+          }
+        ],
+        "dropWhen": [
+          {
+            "id": "nav_in_content:drop-1",
+            "text": "The short lines are content the page is about: product names, specifications, a list of values."
+          },
+          {
+            "id": "nav_in_content:drop-2",
+            "text": "The short lines are verse, lyrics, an address block or code."
+          }
+        ]
       }
     },
     {
@@ -1122,7 +1144,7 @@
             "name": "Google Search Central: documentation updates (FAQ rich result, 7 May 2026)",
             "url": "https://developers.google.com/search/updates"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -1191,7 +1213,7 @@
             "name": "Google Search Central: documentation updates (FAQ rich result, 7 May 2026)",
             "url": "https://developers.google.com/search/updates"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -1239,6 +1261,10 @@
         {
           "name": "This skill's rule (README, the thresholds)",
           "url": "https://github.com/Olexan-art/ai-search-audit#this-skills-own-thresholds"
+        },
+        {
+          "name": "modern-web-guidance: optimize script priority",
+          "url": "https://github.com/GoogleChrome/modern-web-guidance/blob/4dd968349e54ca45a05dd5c818fb035c9054b022/skills/modern-web-guidance/guides/performance/optimize-script-priority.md"
         }
       ],
       "explanation": {
@@ -1260,7 +1286,19 @@
           "source": {
             "name": "This skill's rule (README, the thresholds)",
             "url": "https://github.com/Olexan-art/ai-search-audit#this-skills-own-thresholds"
-          }
+          },
+          "also": [
+            {
+              "kind": "quote",
+              "quote": "For scripts that are not needed immediately (e.g., analytics, ads, or below-the-fold widgets), add fetchpriority=\"low\" and ensure they have a async, defer, or module attribute to avoid blocking.",
+              "source": {
+                "name": "modern-web-guidance: optimize script priority",
+                "url": "https://github.com/GoogleChrome/modern-web-guidance/blob/4dd968349e54ca45a05dd5c818fb035c9054b022/skills/modern-web-guidance/guides/performance/optimize-script-priority.md"
+              },
+              "checked": "2026-11-14",
+              "language": "en"
+            }
+          ]
         },
         "fixDirection": {
           "en": "Cut inline JSON, SVG and CSS bulk; defer, async or drop scripts; lazy-load widgets below the fold.",
@@ -1396,7 +1434,7 @@
             "name": "MDN: X-Content-Type-Options",
             "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Content-Type-Options"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -1459,7 +1497,7 @@
             "name": "Google Search Central: creating helpful, reliable, people-first content",
             "url": "https://developers.google.com/search/docs/fundamentals/creating-helpful-content"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -1470,7 +1508,7 @@
       }
     }
   ],
-  "rulesChecked": "2026-10-17",
+  "rulesChecked": "2026-11-14",
   "state": {
     "title": "Semantic Chunking Visualizer for Any URL — Vectorscope",
     "description": "Free semantic chunking visualizer: paste a URL and see the passages a retriever cuts, how they group by meaning, and what falls past the 26-passage cap.",
@@ -2073,6 +2111,12 @@
       "owner": "dev",
       "layer": "derived"
     },
+    "script_render_blocking": {
+      "severity": "low",
+      "area": "classic",
+      "owner": "dev",
+      "layer": "measured"
+    },
     "url_unreadable": {
       "severity": "low",
       "area": "classic",
@@ -2188,6 +2232,18 @@
       "layer": "measured"
     },
     "image_not_lazy": {
+      "severity": "low",
+      "area": "classic",
+      "owner": "dev",
+      "layer": "measured"
+    },
+    "image_preload_lazy": {
+      "severity": "low",
+      "area": "classic",
+      "owner": "dev",
+      "layer": "measured"
+    },
+    "image_fetchpriority_overused": {
       "severity": "low",
       "area": "classic",
       "owner": "dev",
@@ -2583,7 +2639,8 @@
           "passage": 5,
           "verdict": "partial",
           "citable": false,
-          "quote": "If your answer, your differentiator or your FAQ sits below the cut, the fix is not more words"
+          "quote": "If your answer, your differentiator or your FAQ sits below the cut, the fix is not more words",
+          "miss": "Says what happens below the cut, but not how to check where the cut falls on your own page before launch."
         },
         {
           "id": "q2",
@@ -2594,7 +2651,8 @@
           "passage": 3,
           "verdict": "complete",
           "citable": true,
-          "quote": "This reading takes at most 26 passages from a page."
+          "quote": "This reading takes at most 26 passages from a page.",
+          "miss": null
         },
         {
           "id": "q3",
@@ -2605,7 +2663,8 @@
           "passage": 5,
           "verdict": "complete",
           "citable": true,
-          "quote": "A retrieval system reads a fixed number of passages from a page and ignores the rest, so anything below that cut is invisible no matter how good it is."
+          "quote": "A retrieval system reads a fixed number of passages from a page and ignores the rest, so anything below that cut is invisible no matter how good it is.",
+          "miss": null
         },
         {
           "id": "q4",
@@ -2616,7 +2675,8 @@
           "passage": 1,
           "verdict": "partial",
           "citable": false,
-          "quote": "A free allowance per visitor, no account needed."
+          "quote": "A free allowance per visitor, no account needed.",
+          "miss": "Says no account is needed, never that it works on a phone or in any browser."
         },
         {
           "id": "q5",
@@ -2628,7 +2688,8 @@
           "passage": 13,
           "verdict": "complete",
           "citable": true,
-          "quote": "The reading is kept briefly so it can be shared with a link, and the fetched page itself is not retained after the reading is produced."
+          "quote": "The reading is kept briefly so it can be shared with a link, and the fetched page itself is not retained after the reading is produced.",
+          "miss": null
         },
         {
           "id": "q6",
@@ -2639,7 +2700,8 @@
           "passage": 13,
           "verdict": "complete",
           "citable": true,
-          "quote": "Heading-aware chunking cuts at the page's own headings; semantic chunking cuts where the meaning changes, whether or not there is a heading there."
+          "quote": "Heading-aware chunking cuts at the page's own headings; semantic chunking cuts where the meaning changes, whether or not there is a heading there.",
+          "miss": null
         },
         {
           "id": "q7",
@@ -2651,7 +2713,8 @@
           "passage": 4,
           "verdict": "complete",
           "citable": true,
-          "quote": "This does not establish that any assistant has indexed the page."
+          "quote": "This does not establish that any assistant has indexed the page.",
+          "miss": null
         },
         {
           "id": "q8",
@@ -2663,7 +2726,8 @@
           "passage": 9,
           "verdict": "complete",
           "citable": true,
-          "quote": "The chunker (h2 cuts, then 2,000-character windows with 200 of overlap), the embedding model and the cap here are the ones the product runs in production."
+          "quote": "The chunker (h2 cuts, then 2,000-character windows with 200 of overlap), the embedding model and the cap here are the ones the product runs in production.",
+          "miss": null
         },
         {
           "id": "q9",
@@ -2675,7 +2739,8 @@
           "passage": 5,
           "verdict": "partial",
           "citable": false,
-          "quote": "Common causes, in the order we see them: text rendered only by JavaScript"
+          "quote": "Common causes, in the order we see them: text rendered only by JavaScript",
+          "miss": "Names JavaScript-only text as a cause, but not whether this reading runs scripts or what to do about it."
         },
         {
           "id": "q10",
@@ -2686,7 +2751,8 @@
           "passage": 14,
           "verdict": "partial",
           "citable": false,
-          "quote": "Yes, with a rate limit rather than a paywall."
+          "quote": "Yes, with a rate limit rather than a paywall.",
+          "miss": "Mentions a rate limit without saying how many pages it allows, or when it resets."
         },
         {
           "id": "q11",
@@ -2697,7 +2763,8 @@
           "passage": null,
           "verdict": "missing",
           "citable": false,
-          "quote": null
+          "quote": null,
+          "miss": "Nothing on PDFs or other file types."
         },
         {
           "id": "q12",
@@ -2709,7 +2776,8 @@
           "passage": null,
           "verdict": "missing",
           "citable": false,
-          "quote": null
+          "quote": null,
+          "miss": "Nothing on pages behind a login."
         }
       ],
       "topic": "seeing how an AI retriever cuts a page into passages",
@@ -2829,12 +2897,16 @@
           "reviews": null
         },
         {
-          "platform": "vetteral",
+          "platform": "peerhaven",
           "knows": false,
           "rating": null,
           "reviews": null
         }
       ],
+      "control": {
+        "code": "peerhaven",
+        "name": "Peerhaven"
+      },
       "judgement": {
         "agent": "Claude Code",
         "model": "Claude Opus 5.5"
@@ -2876,6 +2948,166 @@
     },
     "promiseChecked": true,
     "findings": []
+  },
+  "answerMap": {
+    "rows": [
+      {
+        "id": "q11",
+        "n": 11,
+        "question": "Can I paste a link to a PDF instead of a web page?",
+        "verdict": "missing",
+        "passage": null,
+        "quote": null,
+        "citable": false,
+        "direct": false,
+        "quality": 0,
+        "miss": "Nothing on PDFs or other file types."
+      },
+      {
+        "id": "q12",
+        "n": 12,
+        "question": "The page I need is behind a login on my laptop. Can it read that?",
+        "verdict": "missing",
+        "passage": null,
+        "quote": null,
+        "citable": false,
+        "direct": false,
+        "quality": 0,
+        "miss": "Nothing on pages behind a login."
+      },
+      {
+        "id": "q1",
+        "n": 1,
+        "question": "My launch page goes live tomorrow: will an assistant even see the FAQ at the bottom?",
+        "verdict": "partial",
+        "passage": 5,
+        "quote": "If your answer, your differentiator or your FAQ sits below the cut, the fix is not more words",
+        "citable": false,
+        "direct": false,
+        "quality": 25,
+        "miss": "Says what happens below the cut, but not how to check where the cut falls on your own page before launch."
+      },
+      {
+        "id": "q4",
+        "n": 4,
+        "question": "Can I check a page from my phone without installing anything?",
+        "verdict": "partial",
+        "passage": 1,
+        "quote": "A free allowance per visitor, no account needed.",
+        "citable": false,
+        "direct": false,
+        "quality": 25,
+        "miss": "Says no account is needed, never that it works on a phone or in any browser."
+      },
+      {
+        "id": "q9",
+        "n": 9,
+        "question": "Our site is a React app. Will the text that loads later be read at all?",
+        "verdict": "partial",
+        "passage": 5,
+        "quote": "Common causes, in the order we see them: text rendered only by JavaScript",
+        "citable": false,
+        "direct": false,
+        "quality": 25,
+        "miss": "Names JavaScript-only text as a cause, but not whether this reading runs scripts or what to do about it."
+      },
+      {
+        "id": "q10",
+        "n": 10,
+        "question": "I have twenty pages to check before Friday. Is there a limit?",
+        "verdict": "partial",
+        "passage": 14,
+        "quote": "Yes, with a rate limit rather than a paywall.",
+        "citable": false,
+        "direct": false,
+        "quality": 25,
+        "miss": "Mentions a rate limit without saying how many pages it allows, or when it resets."
+      },
+      {
+        "id": "q2",
+        "n": 2,
+        "question": "How many passages does it read from one page?",
+        "verdict": "complete",
+        "passage": 3,
+        "quote": "This reading takes at most 26 passages from a page.",
+        "citable": true,
+        "direct": false,
+        "quality": 75,
+        "miss": null
+      },
+      {
+        "id": "q3",
+        "n": 3,
+        "question": "I wrote a long guide and nobody ever quotes the last sections. Why?",
+        "verdict": "complete",
+        "passage": 5,
+        "quote": "A retrieval system reads a fixed number of passages from a page and ignores the rest, so anything below that cut is invisible no matter how good it is.",
+        "citable": true,
+        "direct": false,
+        "quality": 75,
+        "miss": null
+      },
+      {
+        "id": "q5",
+        "n": 5,
+        "question": "Does it keep a copy of the page I paste in?",
+        "verdict": "complete",
+        "passage": 13,
+        "quote": "The reading is kept briefly so it can be shared with a link, and the fetched page itself is not retained after the reading is produced.",
+        "citable": true,
+        "direct": false,
+        "quality": 75,
+        "miss": null
+      },
+      {
+        "id": "q6",
+        "n": 6,
+        "question": "What's the difference between cutting at headings and cutting by meaning?",
+        "verdict": "complete",
+        "passage": 13,
+        "quote": "Heading-aware chunking cuts at the page's own headings; semantic chunking cuts where the meaning changes, whether or not there is a heading there.",
+        "citable": true,
+        "direct": false,
+        "quality": 75,
+        "miss": null
+      },
+      {
+        "id": "q8",
+        "n": 8,
+        "question": "I'm comparing it with our own RAG chunker: what window size and overlap does it use?",
+        "verdict": "complete",
+        "passage": 9,
+        "quote": "The chunker (h2 cuts, then 2,000-character windows with 200 of overlap), the embedding model and the cap here are the ones the product runs in production.",
+        "citable": true,
+        "direct": false,
+        "quality": 75,
+        "miss": null
+      },
+      {
+        "id": "q7",
+        "n": 7,
+        "question": "A client is asking right now why their page isn't in ChatGPT. Can this tell me if it's indexed?",
+        "verdict": "complete",
+        "passage": 4,
+        "quote": "This does not establish that any assistant has indexed the page.",
+        "citable": true,
+        "direct": true,
+        "quality": 100,
+        "miss": null
+      }
+    ],
+    "addFirst": [
+      "q11",
+      "q12",
+      "q1"
+    ],
+    "summary": {
+      "questions": 12,
+      "complete": 6,
+      "partial": 4,
+      "missing": 2,
+      "average": 48
+    }
   },
   "generatedText": {
     "versions": {

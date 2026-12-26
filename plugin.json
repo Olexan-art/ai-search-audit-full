@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ai-search-audit-full",
-  "version": "2.115.0",
-  "description": "AI Search Audit Full: the Lite checks plus a plain description, the rule quoted from its source and a fix direction for every problem, up to 50 pages per site, before and after, and a local history with drift. The scripts call no model.",
+  "version": "2.116.0",
+  "description": "AI Search Audit Full, the main edition: an SEO and AI-search audit of a site (up to 50 pages) or of one page in depth. Every problem comes with a plain description, the rule quoted from its source and a fix direction; before and after, and a local history. The scripts call no model.",
   "author": {
     "name": "GetLoopLoop",
     "url": "https://www.getlooploop.com"

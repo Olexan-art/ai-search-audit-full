@@ -1,6 +1,7 @@
 {
   "schema": "getlooploop/ai-search-audit@1",
-  "skillVersion": "2.110",
+  "skillVersion": "2.116",
+  "update": null,
   "producedBy": "ai-search-audit skill, Lite (local; deterministic checks, and the agent's own judgement where marked; the scripts call no model)",
   "createdAt": "2026-10-17T12:59:42.540Z",
   "edition": "full",
@@ -25,8 +26,11 @@
     "blocking": 0,
     "high": 0,
     "medium": 7,
-    "low": 11
+    "low": 11,
+    "dropped": 0
   },
+  "dropped": [],
+  "dropJudgement": null,
   "tiles": [
     {
       "id": "classic",
@@ -139,7 +143,7 @@
             "name": "Google Crawling Infrastructure: HTTP status codes",
             "url": "https://developers.google.com/crawling/docs/troubleshooting/http-status-codes"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -210,7 +214,7 @@
             "name": "Google Search Central: introduction to structured data",
             "url": "https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -519,7 +523,7 @@
             "name": "HTML Standard: the nav element",
             "url": "https://html.spec.whatwg.org/multipage/sections.html#the-nav-element"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -527,6 +531,24 @@
           "uk": "Обгорніть списки посилань у <nav> (або <aside>) поза основним потоком тексту.",
           "audience": "specialists"
         }
+      },
+      "rubric": {
+        "keepWhen": [
+          {
+            "id": "nav_in_content:keep-1",
+            "text": "The short lines are menu items, tag lists, breadcrumbs, share buttons or link lists inside the main text."
+          }
+        ],
+        "dropWhen": [
+          {
+            "id": "nav_in_content:drop-1",
+            "text": "The short lines are content the page is about: product names, specifications, a list of values."
+          },
+          {
+            "id": "nav_in_content:drop-2",
+            "text": "The short lines are verse, lyrics, an address block or code."
+          }
+        ]
       }
     },
     {
@@ -1033,7 +1055,7 @@
             "name": "Google Search Central: documentation updates (FAQ rich result, 7 May 2026)",
             "url": "https://developers.google.com/search/updates"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -1102,7 +1124,7 @@
             "name": "Google Search Central: documentation updates (FAQ rich result, 7 May 2026)",
             "url": "https://developers.google.com/search/updates"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -1150,6 +1172,10 @@
         {
           "name": "This skill's rule (README, the thresholds)",
           "url": "https://github.com/Olexan-art/ai-search-audit#this-skills-own-thresholds"
+        },
+        {
+          "name": "modern-web-guidance: optimize script priority",
+          "url": "https://github.com/GoogleChrome/modern-web-guidance/blob/4dd968349e54ca45a05dd5c818fb035c9054b022/skills/modern-web-guidance/guides/performance/optimize-script-priority.md"
         }
       ],
       "explanation": {
@@ -1171,7 +1197,19 @@
           "source": {
             "name": "This skill's rule (README, the thresholds)",
             "url": "https://github.com/Olexan-art/ai-search-audit#this-skills-own-thresholds"
-          }
+          },
+          "also": [
+            {
+              "kind": "quote",
+              "quote": "For scripts that are not needed immediately (e.g., analytics, ads, or below-the-fold widgets), add fetchpriority=\"low\" and ensure they have a async, defer, or module attribute to avoid blocking.",
+              "source": {
+                "name": "modern-web-guidance: optimize script priority",
+                "url": "https://github.com/GoogleChrome/modern-web-guidance/blob/4dd968349e54ca45a05dd5c818fb035c9054b022/skills/modern-web-guidance/guides/performance/optimize-script-priority.md"
+              },
+              "checked": "2026-11-14",
+              "language": "en"
+            }
+          ]
         },
         "fixDirection": {
           "en": "Cut inline JSON, SVG and CSS bulk; defer, async or drop scripts; lazy-load widgets below the fold.",
@@ -1307,7 +1345,7 @@
             "name": "MDN: X-Content-Type-Options",
             "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Content-Type-Options"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -1370,7 +1408,7 @@
             "name": "Google Search Central: creating helpful, reliable, people-first content",
             "url": "https://developers.google.com/search/docs/fundamentals/creating-helpful-content"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -1381,7 +1419,7 @@
       }
     }
   ],
-  "rulesChecked": "2026-10-17",
+  "rulesChecked": "2026-11-14",
   "state": {
     "title": "Fragmentado semántico de tu página — Vectorscope",
     "description": "Gratis: pega una URL y verás el fragmentado semántico de tu página: los pasajes que toma un recuperador, sus grupos por tema y lo que queda fuera.",
@@ -1585,7 +1623,6 @@
     ]
   },
   "history": {
-    "folder": "C:\\DEV\\ai-search-audit-full\\examples\\history\\www.getlooploop.com\\es-vectorscope",
     "total": 2,
     "older": 0,
     "runs": [
@@ -1613,8 +1650,7 @@
       }
     ],
     "previous": {
-      "createdAt": "2026-10-17T12:59:06.055Z",
-      "file": "2026-10-17T12-59-06.055Z.json"
+      "createdAt": "2026-10-17T12:59:06.055Z"
     },
     "drift": {
       "since": "2026-10-17T12:59:06.055Z",
@@ -2054,6 +2090,12 @@
       "owner": "dev",
       "layer": "derived"
     },
+    "script_render_blocking": {
+      "severity": "low",
+      "area": "classic",
+      "owner": "dev",
+      "layer": "measured"
+    },
     "url_unreadable": {
       "severity": "low",
       "area": "classic",
@@ -2169,6 +2211,18 @@
       "layer": "measured"
     },
     "image_not_lazy": {
+      "severity": "low",
+      "area": "classic",
+      "owner": "dev",
+      "layer": "measured"
+    },
+    "image_preload_lazy": {
+      "severity": "low",
+      "area": "classic",
+      "owner": "dev",
+      "layer": "measured"
+    },
+    "image_fetchpriority_overused": {
       "severity": "low",
       "area": "classic",
       "owner": "dev",
@@ -2564,7 +2618,8 @@
           "passage": 5,
           "verdict": "partial",
           "citable": false,
-          "quote": "Si tu respuesta, tu diferencia o tu FAQ están por debajo del corte, la solución no es más texto"
+          "quote": "Si tu respuesta, tu diferencia o tu FAQ están por debajo del corte, la solución no es más texto",
+          "miss": null
         },
         {
           "id": "q2",
@@ -2575,7 +2630,8 @@
           "passage": 3,
           "verdict": "complete",
           "citable": true,
-          "quote": "Esta lectura toma como máximo 26 pasajes de una página."
+          "quote": "Esta lectura toma como máximo 26 pasajes de una página.",
+          "miss": null
         },
         {
           "id": "q3",
@@ -2586,7 +2642,8 @@
           "passage": 5,
           "verdict": "complete",
           "citable": true,
-          "quote": "Un sistema de recuperación lee un número fijo de fragmentos de una página e ignora el resto, así que todo lo que queda por debajo de ese corte es invisible por bueno que sea."
+          "quote": "Un sistema de recuperación lee un número fijo de fragmentos de una página e ignora el resto, así que todo lo que queda por debajo de ese corte es invisible por bueno que sea.",
+          "miss": null
         },
         {
           "id": "q4",
@@ -2597,7 +2654,8 @@
           "passage": 1,
           "verdict": "partial",
           "citable": false,
-          "quote": "Un límite gratuito por visitante, sin necesidad de cuenta."
+          "quote": "Un límite gratuito por visitante, sin necesidad de cuenta.",
+          "miss": null
         },
         {
           "id": "q5",
@@ -2609,7 +2667,8 @@
           "passage": 15,
           "verdict": "complete",
           "citable": true,
-          "quote": "la página descargada no se retiene después de producirla"
+          "quote": "la página descargada no se retiene después de producirla",
+          "miss": null
         },
         {
           "id": "q6",
@@ -2620,7 +2679,8 @@
           "passage": 14,
           "verdict": "complete",
           "citable": true,
-          "quote": "El fragmentado por titulares corta en los titulares de la página; el fragmentado semántico corta donde cambia el significado, haya titular o no."
+          "quote": "El fragmentado por titulares corta en los titulares de la página; el fragmentado semántico corta donde cambia el significado, haya titular o no.",
+          "miss": null
         },
         {
           "id": "q7",
@@ -2632,7 +2692,8 @@
           "passage": 4,
           "verdict": "complete",
           "citable": true,
-          "quote": "Esto no demuestra que ningún asistente haya indexado la página."
+          "quote": "Esto no demuestra que ningún asistente haya indexado la página.",
+          "miss": null
         },
         {
           "id": "q8",
@@ -2644,7 +2705,8 @@
           "passage": 10,
           "verdict": "complete",
           "citable": true,
-          "quote": "El fragmentador (cortes en h2, después ventanas de 2000 caracteres con 200 de solapamiento), el modelo de embeddings y el límite aquí son los que el producto ejecuta en producción."
+          "quote": "El fragmentador (cortes en h2, después ventanas de 2000 caracteres con 200 de solapamiento), el modelo de embeddings y el límite aquí son los que el producto ejecuta en producción.",
+          "miss": null
         },
         {
           "id": "q9",
@@ -2656,7 +2718,8 @@
           "passage": 5,
           "verdict": "partial",
           "citable": false,
-          "quote": "Causas habituales, por frecuencia: texto que solo dibuja JavaScript"
+          "quote": "Causas habituales, por frecuencia: texto que solo dibuja JavaScript",
+          "miss": null
         },
         {
           "id": "q10",
@@ -2667,7 +2730,8 @@
           "passage": 15,
           "verdict": "partial",
           "citable": false,
-          "quote": "Sí, con un límite de frecuencia en lugar de un muro de pago."
+          "quote": "Sí, con un límite de frecuencia en lugar de un muro de pago.",
+          "miss": null
         },
         {
           "id": "q11",
@@ -2678,7 +2742,8 @@
           "passage": null,
           "verdict": "missing",
           "citable": false,
-          "quote": null
+          "quote": null,
+          "miss": null
         },
         {
           "id": "q12",
@@ -2690,7 +2755,8 @@
           "passage": null,
           "verdict": "missing",
           "citable": false,
-          "quote": null
+          "quote": null,
+          "miss": null
         }
       ],
       "topic": "cómo corta una página en pasajes un recuperador de IA",
@@ -2810,12 +2876,16 @@
           "reviews": null
         },
         {
-          "platform": "vetteral",
+          "platform": "peerhaven",
           "knows": false,
           "rating": null,
           "reviews": null
         }
       ],
+      "control": {
+        "code": "peerhaven",
+        "name": "Peerhaven"
+      },
       "judgement": {
         "agent": "Claude Code",
         "model": "Claude Opus 5.5"
@@ -2871,6 +2941,166 @@
     },
     "promiseChecked": false,
     "findings": []
+  },
+  "answerMap": {
+    "rows": [
+      {
+        "id": "q11",
+        "n": 11,
+        "question": "¿Puedo pegar el enlace de un PDF en lugar de una página web?",
+        "verdict": "missing",
+        "passage": null,
+        "quote": null,
+        "citable": false,
+        "direct": false,
+        "quality": 0,
+        "miss": null
+      },
+      {
+        "id": "q12",
+        "n": 12,
+        "question": "La página que necesito solo se abre tras iniciar sesión en mi portátil. ¿La puede leer?",
+        "verdict": "missing",
+        "passage": null,
+        "quote": null,
+        "citable": false,
+        "direct": false,
+        "quality": 0,
+        "miss": null
+      },
+      {
+        "id": "q1",
+        "n": 1,
+        "question": "Mañana publicamos la página: ¿un asistente llegará a ver las preguntas frecuentes del final?",
+        "verdict": "partial",
+        "passage": 5,
+        "quote": "Si tu respuesta, tu diferencia o tu FAQ están por debajo del corte, la solución no es más texto",
+        "citable": false,
+        "direct": false,
+        "quality": 25,
+        "miss": null
+      },
+      {
+        "id": "q4",
+        "n": 4,
+        "question": "¿Puedo revisar una página desde el móvil sin instalar nada?",
+        "verdict": "partial",
+        "passage": 1,
+        "quote": "Un límite gratuito por visitante, sin necesidad de cuenta.",
+        "citable": false,
+        "direct": false,
+        "quality": 25,
+        "miss": null
+      },
+      {
+        "id": "q9",
+        "n": 9,
+        "question": "Nuestra web es una app de React. ¿Se lee el texto que carga después?",
+        "verdict": "partial",
+        "passage": 5,
+        "quote": "Causas habituales, por frecuencia: texto que solo dibuja JavaScript",
+        "citable": false,
+        "direct": false,
+        "quality": 25,
+        "miss": null
+      },
+      {
+        "id": "q10",
+        "n": 10,
+        "question": "Tengo veinte páginas que revisar antes del viernes. ¿Hay un límite?",
+        "verdict": "partial",
+        "passage": 15,
+        "quote": "Sí, con un límite de frecuencia en lugar de un muro de pago.",
+        "citable": false,
+        "direct": false,
+        "quality": 25,
+        "miss": null
+      },
+      {
+        "id": "q2",
+        "n": 2,
+        "question": "¿Cuántos pasajes lee de una página?",
+        "verdict": "complete",
+        "passage": 3,
+        "quote": "Esta lectura toma como máximo 26 pasajes de una página.",
+        "citable": true,
+        "direct": false,
+        "quality": 75,
+        "miss": null
+      },
+      {
+        "id": "q3",
+        "n": 3,
+        "question": "Escribí una guía larga y nadie cita las últimas secciones. ¿Por qué?",
+        "verdict": "complete",
+        "passage": 5,
+        "quote": "Un sistema de recuperación lee un número fijo de fragmentos de una página e ignora el resto, así que todo lo que queda por debajo de ese corte es invisible por bueno que sea.",
+        "citable": true,
+        "direct": false,
+        "quality": 75,
+        "miss": null
+      },
+      {
+        "id": "q6",
+        "n": 6,
+        "question": "¿Qué diferencia hay entre cortar por titulares y cortar por significado?",
+        "verdict": "complete",
+        "passage": 14,
+        "quote": "El fragmentado por titulares corta en los titulares de la página; el fragmentado semántico corta donde cambia el significado, haya titular o no.",
+        "citable": true,
+        "direct": false,
+        "quality": 75,
+        "miss": null
+      },
+      {
+        "id": "q8",
+        "n": 8,
+        "question": "Lo comparo con nuestro fragmentador RAG: ¿qué ventana y qué solapamiento usa?",
+        "verdict": "complete",
+        "passage": 10,
+        "quote": "El fragmentador (cortes en h2, después ventanas de 2000 caracteres con 200 de solapamiento), el modelo de embeddings y el límite aquí son los que el producto ejecuta en producción.",
+        "citable": true,
+        "direct": false,
+        "quality": 75,
+        "miss": null
+      },
+      {
+        "id": "q5",
+        "n": 5,
+        "question": "¿Guardáis una copia de la página que pego?",
+        "verdict": "complete",
+        "passage": 15,
+        "quote": "la página descargada no se retiene después de producirla",
+        "citable": true,
+        "direct": true,
+        "quality": 100,
+        "miss": null
+      },
+      {
+        "id": "q7",
+        "n": 7,
+        "question": "Un cliente me pregunta ahora mismo por qué su página no sale en ChatGPT. ¿Esto me dice si está indexada?",
+        "verdict": "complete",
+        "passage": 4,
+        "quote": "Esto no demuestra que ningún asistente haya indexado la página.",
+        "citable": true,
+        "direct": true,
+        "quality": 100,
+        "miss": null
+      }
+    ],
+    "addFirst": [
+      "q11",
+      "q12",
+      "q1"
+    ],
+    "summary": {
+      "questions": 12,
+      "complete": 6,
+      "partial": 4,
+      "missing": 2,
+      "average": 50
+    }
   },
   "generatedText": {
     "versions": {
@@ -4657,6 +4887,8 @@
         ]
       }
     ],
+    "total": 3,
+    "more": 0,
     "sites": 1,
     "runs": 6,
     "dropped": 0

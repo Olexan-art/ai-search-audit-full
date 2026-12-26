@@ -1,6 +1,6 @@
 # AI Search Audit Full: https://www.getlooploop.com/vectorscope
 
-Semantic Chunking Visualizer for Any URL — Vectorscope · checked 17 Oct 2026 · skill 2.110
+Semantic Chunking Visualizer for Any URL — Vectorscope · checked 17 Oct 2026 · skill 2.116
 
 **Nothing hides text from AI** · 19 problems (blocking 0, high 0, medium 7, low 12)
 
@@ -42,7 +42,7 @@ Main phrase: “Semantic chunking” (read off the h1).
 
 Structured data on the page leaves out properties that Google lists as required for its type. Without them the markup is not eligible for the rich result it was written for.
 
-- **What the rule says:** “You must include all the required properties for an object to be eligible for appearance in Google Search with enhanced display.” — [Google Search Central: introduction to structured data](https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data), checked 2026-10-17
+- **What the rule says:** “You must include all the required properties for an object to be eligible for appearance in Google Search with enhanced display.” — [Google Search Central: introduction to structured data](https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data), checked 2026-11-14
 - **Where:** `JSON-LD #2 $` · layer: Measured · code `schema_required_missing`
 - *Fix direction, for specialists:* Add each listed required property as the type's Google page names it, then re-test.
 
@@ -50,7 +50,7 @@ Structured data on the page leaves out properties that Google lists as required 
 
 A run of short, menu-like lines sits inside the main text. AI readers keep it as content, and it breaks up the passage around it.
 
-- **What the rule says:** “The nav element represents a section of a page that links to other pages or to parts within the page: a section with navigation links.” — [HTML Standard: the nav element](https://html.spec.whatwg.org/multipage/sections.html#the-nav-element), checked 2026-10-17
+- **What the rule says:** “The nav element represents a section of a page that links to other pages or to parts within the page: a section with navigation links.” — [HTML Standard: the nav element](https://html.spec.whatwg.org/multipage/sections.html#the-nav-element), checked 2026-11-14
 - **Where:** `passage #1` · layer: Measured · code `nav_in_content`
 - *Fix direction, for specialists:* Wrap link lists in <nav> (or <aside>) outside the main text flow.
 
@@ -59,6 +59,7 @@ A run of short, menu-like lines sits inside the main text. AI readers keep it as
 The page's HTML is very large, or it loads many scripts. All of it has to be downloaded and parsed before the text is ready, which is slow on phones and costly for crawlers.
 
 - **What the rule says:** This skill's rule: HTML over 500 KB, or more than 30 scripts, is a heavy page. The threshold is this skill's; speed for real visitors is what Core Web Vitals measure, and this check does not read them.
+- **Also:** “For scripts that are not needed immediately (e.g., analytics, ads, or below-the-fold widgets), add fetchpriority="low" and ensure they have a async, defer, or module attribute to avoid blocking.” — [modern-web-guidance: optimize script priority](https://github.com/GoogleChrome/modern-web-guidance/blob/4dd968349e54ca45a05dd5c818fb035c9054b022/skills/modern-web-guidance/guides/performance/optimize-script-priority.md), checked 2026-11-14
 - **Where:** `HTML` · layer: Derived · code `page_weight_heavy`
 - *Fix direction, for specialists:* Cut inline JSON, SVG and CSS bulk; defer, async or drop scripts; lazy-load widgets below the fold.
 
@@ -66,7 +67,7 @@ The page's HTML is very large, or it loads many scripts. All of it has to be dow
 
 The answer lacks one or more common security headers: framing control, X-Content-Type-Options or Referrer-Policy. This does not hide the page from search; it leaves the browser's protections at their defaults.
 
-- **What the rule says:** “The header allows you to avoid MIME type sniffing by specifying that the MIME types are deliberately configured.” — [MDN: X-Content-Type-Options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Content-Type-Options), checked 2026-10-17
+- **What the rule says:** “The header allows you to avoid MIME type sniffing by specifying that the MIME types are deliberately configured.” — [MDN: X-Content-Type-Options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Content-Type-Options), checked 2026-11-14
 - **Where:** `Content-Security-Policy, X-Content-Type-Options, frame-ancestors` · layer: Measured · code `security_headers_missing`
 - *Fix direction, for specialists:* Send Content-Security-Policy: frame-ancestors 'self' (or X-Frame-Options), X-Content-Type-Options: nosniff and a Referrer-Policy such as strict-origin-when-cross-origin.
 
@@ -76,7 +77,7 @@ The answer lacks one or more common security headers: framing control, X-Content
 
 Links on the page lead to an error page. People who follow them hit a dead end, and search engines drop such addresses from their index.
 
-- **What the rule says:** “In the case of Google Search, Google doesn't index URLs that return a 4xx status code, and URLs that are already indexed and return a 4xx status code are removed from the index.” — [Google Crawling Infrastructure: HTTP status codes](https://developers.google.com/crawling/docs/troubleshooting/http-status-codes), checked 2026-10-17
+- **What the rule says:** “In the case of Google Search, Google doesn't index URLs that return a 4xx status code, and URLs that are already indexed and return a 4xx status code are removed from the index.” — [Google Crawling Infrastructure: HTTP status codes](https://developers.google.com/crawling/docs/troubleshooting/http-status-codes), checked 2026-11-14
 - **Where:** `div.mt-12.space-y-14 > section#more > div.mt-7.grid > a.group.pt-card, div.mt-12.space-y-14 > section#more > div.mt-7.grid > a.group.pt-card` · layer: Measured · code `broken_links`
 - *Fix direction, for specialists:* Update or remove hrefs that return 4xx or 5xx; 301 moved targets to their new URL.
 
@@ -156,7 +157,7 @@ A question people would ask is answered only in part by the best passage. An ass
 
 The page has no link to an About or a Contact page. Readers and search engines look for who stands behind a site, and these pages are where they find it.
 
-- **What the rule says:** “background about the author or the site that publishes it, such as through links to an author page or a site's About page” — [Google Search Central: creating helpful, reliable, people-first content](https://developers.google.com/search/docs/fundamentals/creating-helpful-content), checked 2026-10-17
+- **What the rule says:** “background about the author or the site that publishes it, such as through links to an author page or a site's About page” — [Google Search Central: creating helpful, reliable, people-first content](https://developers.google.com/search/docs/fundamentals/creating-helpful-content), checked 2026-11-14
 - **Where:** `contact link` · layer: Measured · code `about_contact_missing`
 - *Fix direction, for specialists:* Link About and Contact from the header or the footer of every page.
 
@@ -174,7 +175,7 @@ The model does not know the brand at all. An assistant answering from memory can
 
 The page has FAQPage markup, and Google no longer shows FAQ rich results. The markup does no harm, but it no longer earns the expanded result it was once added for.
 
-- **What the rule says:** “The FAQ rich result feature is no longer shown in Google Search results” — [Google Search Central: documentation updates (FAQ rich result, 7 May 2026)](https://developers.google.com/search/updates), checked 2026-10-17
+- **What the rule says:** “The FAQ rich result feature is no longer shown in Google Search results” — [Google Search Central: documentation updates (FAQ rich result, 7 May 2026)](https://developers.google.com/search/updates), checked 2026-11-14
 - **Where:** `FAQPage` · layer: Measured · code `faq_rich_result_retired`
 - *Fix direction, for specialists:* Nothing required for Google; keep it if another consumer reads it, or remove it to lighten the page.
 
@@ -182,7 +183,7 @@ The page has FAQPage markup, and Google no longer shows FAQ rich results. The ma
 
 The page carries markup for a rich result that Google has retired. The markup is not an error, but it no longer produces a special result in Google Search.
 
-- **What the rule says:** “Removed the How-to structured data documentation, as this rich result is no longer shown in search results, on both desktop and mobile devices.” — [Google Search Central: documentation updates (FAQ rich result, 7 May 2026)](https://developers.google.com/search/updates), checked 2026-10-17
+- **What the rule says:** “Removed the How-to structured data documentation, as this rich result is no longer shown in search results, on both desktop and mobile devices.” — [Google Search Central: documentation updates (FAQ rich result, 7 May 2026)](https://developers.google.com/search/updates), checked 2026-11-14
 - **Where:** `HowTo` · layer: Measured · code `rich_result_retired`
 - *Fix direction, for specialists:* Optional clean-up: drop the retired type unless another consumer needs it.
 

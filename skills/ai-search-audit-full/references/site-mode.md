@@ -3,7 +3,7 @@ Read this before you audit 2 to 50 pages of a site.
 # Procedure: a site
 
 1. **Read (script).** `node "$SKILL/dist/read.mjs" --urls urls.txt --out-dir readings` (1 URL per line, `#` comments), or `node "$SKILL/dist/read.mjs" --sitemap https://example.com/sitemap.xml --out-dir readings` (same host; at most 5 child sitemaps).
-   - `--max N` lowers the cap (at most 50). `--delay ms` lengthens the pause (default 1000, at least 500).
+   - `--max N` lowers the cap (at most 50). `--delay ms` lengthens the pause between page starts (default 500, the least allowed). `--parallel 1` reads 1 page at a time (default at most 3 on a host; 1 where robots.txt sets a `Crawl-delay`).
    - Result: `readings/<page>.passages.md` for each page (read these), `readings/judgement.draft.json` (fill it in), `readings/<page>.json` and `readings/site.json` (for the script; never open them). It prints `evaluated N of M` and what was left out, and why.
 2. **Judge (judgement).** Read every `readings/<page>.passages.md` in full. Fill in `readings/judgement.draft.json` and save it as `judgement.json`: `brand` and `reviews` once; `questions` and `style` under `pages.<page>` (`<page>` = the reading's file name without `.json`). A page you delete from `pages` is audited without those 2 judgements. The rules are in SKILL.md, *Judgement file*.
 3. **Find earlier reports**, as in one-page step 3.

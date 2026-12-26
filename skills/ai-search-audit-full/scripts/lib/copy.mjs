@@ -291,8 +291,8 @@ export const UI = {
   ],
   footerSite: [
     "Made with the ai-search-audit-full skill by GetLoopLoop: the scripts read up to 50 pages of the site, respecting robots.txt, and sent nothing anywhere; the judgement parts are the agent's model, and the history stays on this machine.",
-    "Зроблено навичкою ai-search-audit-full від GetLoopLoop: скрипти прочитали до 50 сторінок сайту по одній, дотримуючись robots.txt, і нікуди нічого не надсилали; частини із судженнями — це модель агента, а історія лишається на цьому комп’ютері.",
-    "Przygotowano skillem ai-search-audit-full od GetLoopLoop: skrypty przeczytały do 50 stron serwisu, jedną po drugiej, z poszanowaniem robots.txt, i nigdzie niczego nie wysłały; części z ocenami pochodzą od modelu agenta, a historia zostaje na tym komputerze.",
+    "Зроблено навичкою ai-search-audit-full від GetLoopLoop: скрипти прочитали до 50 сторінок сайту, дотримуючись robots.txt, і нікуди нічого не надсилали; частини із судженнями — це модель агента, а історія лишається на цьому комп’ютері.",
+    "Przygotowano skillem ai-search-audit-full od GetLoopLoop: skrypty przeczytały do 50 stron serwisu, z poszanowaniem robots.txt, i nigdzie niczego nie wysłały; części z ocenami pochodzą od modelu agenta, a historia zostaje na tym komputerze.",
   ],
   footerRefused: [
     "Made with the ai-search-audit-full skill by GetLoopLoop: the scripts fetched the page once and kept nothing of it.",
@@ -568,7 +568,7 @@ export const LITE = {
   notRead: ["Not read by the reader", "Не прочитано читачем", "Czytnik tego nie przeczytał"],
   partRead: [(p) => `${p}% not read by the reader`, (p) => `${p}% не прочитано читачем`, (p) => `${p}% nieprzeczytane przez czytnik`],
   all: ["All checks and technical details", "Усі перевірки та технічні подробиці", "Wszystkie sprawdzenia i szczegóły techniczne"],
-  allSub: ["Every problem explained · Robot access · Google and Bing · Languages · Reading the text", "Кожна проблема з поясненням · Доступ роботів · Google і Bing · Мови · Читання тексту", "Każdy problem z wyjaśnieniem · Dostęp robotów · Google i Bing · Języki · Czytanie tekstu"],
+  allSub: ["Robot access · Google and Bing · Languages · Reading the text", "Доступ роботів · Google і Bing · Мови · Читання тексту", "Dostęp robotów · Google i Bing · Języki · Czytanie tekstu"],
   areas: ["Status by area", "Стан за напрямами", "Stan według obszarów"],
   allFindings: ["All findings", "Усі знахідки", "Wszystkie ustalenia"],
   strips: ["<head> and robots.txt", "<head> і robots.txt", "<head> i robots.txt"],

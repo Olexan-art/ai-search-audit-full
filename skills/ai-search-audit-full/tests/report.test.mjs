@@ -34,9 +34,9 @@ test("page text is escaped wherever it appears", async () => {
   assert.ok(out.includes("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;"));
 });
 
-test("the 2.103 layout: headline, cards, the first three, the places, all checks folded, the notes, the footer", async () => {
+test("the layout: the result, what to review first, the cards, the folded sections, the method last, the footer", async () => {
   const { out } = await report();
-  const order = ['id="verdict"', 'id="headline"', 'id="sev-counts"', 'id="see-first"', 'id="means"', 'id="review-first"', 'id="page-map"', 'id="all-checks"', 'id="status"', 'id="lc-bots"', 'id="lc-classic"', 'id="lc-langs"', 'id="lc-severity"', 'id="lc-text"', 'id="lc-strips"', 'id="all-problems"', 'id="how-checked"', 'id="cannot-see"', 'id="info-strip"', 'id="explained-link"', 'class="foot"'];
+  const order = ['id="verdict"', 'id="headline"', 'id="sev-counts"', 'id="review-first"', 'id="explained-link"', 'id="means"', 'id="page-map"', 'id="all-problems"', 'id="all-checks"', 'id="status"', 'id="lc-bots"', 'id="lc-classic"', 'id="lc-langs"', 'id="lc-severity"', 'id="lc-text"', 'id="lc-strips"', 'id="method"', 'id="info-strip"', 'id="how-checked"', 'id="cannot-see"', 'class="foot"'];
   let at = -1;
   for (const id of order) {
     const i = out.indexOf(id);
@@ -53,16 +53,17 @@ test("the 2.103 layout: headline, cards, the first three, the places, all checks
   assert.ok(out.includes("AI search that understands your business") && out.includes("AI пошук, який розуміє ваш бізнес"));
   assert.ok(out.includes("A schema of the document, not a screenshot of the page."));
   assert.ok(!out.includes('id="full-link"') && !/Full report with explanations|Full version from GetLoopLoop/.test(out), "Full never points at a full version");
-  assert.match(out, /<a class="btn btn-out" href="#all-problems">/, "the notes CTA points into this report");
+  assert.match(out, /<a href="#all-problems">/, "the link under the first three points into this report");
 });
 
-test("all checks is one closed <details> holding the 35-cell checklist and every finding", async () => {
+test("all checks and all problems are closed <details>: the 35-cell checklist, every finding once", async () => {
   const { m, out } = await report();
-  const d = /<details class="allc" id="all-checks">([\s\S]*?)<\/details>\n<section class="info"/.exec(out);
-  assert.ok(d, "a closed details, right before the notes");
+  const d = /<details class="fold" id="all-checks">([\s\S]*?)<\/details>\n<details class="fold" id="method">/.exec(out);
+  assert.ok(d, "a closed details, right before the method");
   assert.equal((d[1].match(/id="cg-/g) || []).length, 35);
   assert.equal((out.match(/id="cg-/g) || []).length, 35, "the checklist is drawn once");
-  for (const f of m.findings) assert.ok(d[1].includes(`id="pin-${f.id}"`), f.id);
+  const p = /<details class="fold" id="all-problems">([\s\S]*?)<details class="fold" id="all-checks">/.exec(out);
+  for (const f of m.findings) assert.equal(p[1].split(`<li id="pin-${f.id}"`).length, 2, f.id);
   assert.ok(d[1].includes("Robot access · Google and Bing · Languages · Reading the text"));
 });
 
@@ -76,7 +77,7 @@ test("both languages are in the file, with the Full layers in each", async () =>
 test("the top rows and the selected place open to the description and the rule; the fix direction lives only in the details for specialists", async () => {
   const { m, out } = await report();
   const top = /<section class="sum" id="review-first"[\s\S]*?<\/section>/.exec(out)[0];
-  const places = /<section class="sum" id="page-map"[\s\S]*?<\/section>/.exec(out)[0];
+  const places = /<details class="fold" id="page-map"[\s\S]*?<details class="fold" id="all-problems"/.exec(out)[0];
   for (const f of m.bigs.slice(0, 3)) {
     const row = top.slice(top.indexOf(`id="top-${f.id}"`));
     assert.ok(row.includes(explain(f.code).d[0].slice(0, 30).replace(/'/g, "&#39;")) || row.includes(explain(f.code).d[0].slice(0, 30)), `${f.code}: description in the top rows`);
@@ -113,14 +114,15 @@ test("the export: the schema id, every finding with its rule sources, the same p
   for (const f of m.findings) assert.ok(md.includes(`\`${f.code}\``), f.code);
 });
 
-test("light by default whatever the system prefers; dark only from the toggle or #theme=dark", async () => {
+test("the theme follows the system until the toggle or #theme= picks one", async () => {
   const { out } = await report();
-  assert.ok(!out.includes("prefers-color-scheme"), "the system preference does not pick the theme");
+  assert.match(out, /@media \(prefers-color-scheme:dark\)\{:root:not\(\[data-theme\]\)\{[^}]*color-scheme:dark/);
+  assert.ok(out.includes('matchMedia("(prefers-color-scheme:dark)")'), "the toggle shows the theme in use");
   assert.match(/:root\{([^}]*)\}/.exec(out)[1], /color-scheme:light/);
   assert.match(out, /:root\[data-theme="dark"\]\{[^}]*color-scheme:dark/);
   assert.ok(out.includes("theme=(dark|light)"), "#theme= still works");
   assert.match(out, /data-set-theme="dark" aria-pressed="false"/);
-  assert.match(out, /data-set-theme="light" aria-pressed="true"/);
+  assert.match(out, /data-set-theme="light" aria-pressed="false"/, "no theme is marked before the script reads the system's");
   assert.match(out, /prefers-reduced-motion:reduce/);
   assert.match(out, /:focus-visible/);
 });
@@ -214,4 +216,11 @@ test("a question finding opens its examples and names the model, in the first th
   assert.ok(row[1].includes("Examples of questions") && row[1].includes("“Can I check a PDF?”") && row[1].includes("Model: Test model 2"));
   assert.ok(row[1].includes("the agent&#39;s estimate, not a check of three assistants") || row[1].includes("the agent's estimate, not a check of three assistants"));
   assert.ok(row[1].includes('class="pill lp est"'));
+});
+
+test("nothing is lost in print: every section is a <details> the script opens, and the page styles open them too", async () => {
+  const { out } = await report();
+  assert.ok(out.includes('addEventListener("beforeprint"') && out.includes('addEventListener("afterprint"'));
+  assert.match(out, /@media print\{[\s\S]*details::details-content\{content-visibility:visible!important/);
+  assert.match(out, /\.pd\[hidden\]\{display:block!important\}/);
 });

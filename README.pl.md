@@ -2,11 +2,11 @@
 
 # AI Search Audit Full
 
-AI Search Audit Full **2.115** to skill (Agent Skill) od [GetLoopLoop](https://www.getlooploop.com) dla claude.ai i aplikacji Claude na komputer, Claude Code, Codex, opencode, Hermes Agent i innych agentów, które wczytują skille `SKILL.md`. Wersje liczy się w tysięcznych (2.101, 2.102, …).
+AI Search Audit Full **2.116** to skill (Agent Skill) od [GetLoopLoop](https://www.getlooploop.com) dla claude.ai i aplikacji Claude na komputer, Claude Code, Codex, opencode, Hermes Agent i innych agentów, które wczytują skille `SKILL.md`. Wersje liczy się w tysięcznych (2.101, 2.102, …).
 
 Zanim Google, Bing albo asystent AI pokaże lub zacytuje stronę, robot musi zostać wpuszczony, strona musi powiedzieć, czym jest, a tekst musi przetrwać odczyt przez maszynę. `ai-search-audit-full` sprawdza publiczne strony według opublikowanych reguł dla wszystkich trzech warunków, dodaje trzy odczyty, które może zrobić tylko AI (pytania, jakie zadają ludzie, jak model agenta opisuje markę i co sądzi o jej opiniach), i objaśnia każdy znaleziony problem: co jest nie tak i dlaczego to ważne, co mówi reguła słowami samego źródła oraz, dla specjalistów, w którą stronę idzie poprawka. Audytuje jedną stronę albo do 50 stron serwisu, porównuje przebieg ze starszym i prowadzi lokalną historię, więc każdy raport pokazuje, co się zmieniło od poprzedniego przebiegu. Na dole każdego raportu strony blok *Na ile tekst brzmi jak wygenerowany* zestawia wskaźnik szablonowości, słowa nadużywane przez modele językowe i test podmiany przeprowadzony przez agenta. Raporty można czytać po angielsku, ukraińsku lub polsku.
 
-To jest edycja Full. Opiera się na publicznej [Lite](https://github.com/Olexan-art/ai-search-audit) (2.113) i wykonuje wszystkie kontrole Lite.
+To jest główna edycja: wybierz ją do audytu serwisu lub strony. [Lite](https://github.com/Olexan-art/ai-search-audit) (2.114) to szybkie sprawdzenie jednej strony: te same kontrole, bez objaśnień, poprawek i historii.
 
 ![Raport strony z przykładowego przebiegu: główny wniosek, co to dla ciebie znaczy, ustalenia do przejrzenia w pierwszej kolejności i gdzie na stronie się znajdują](docs/ai-search-audit-full-light-1280.png)
 
@@ -17,13 +17,13 @@ To jest edycja Full. Opiera się na publicznej [Lite](https://github.com/Olexan-
 | Każdy problem | krótka etykieta, waga, miejsce | do tego **Co jest nie tak**: prosty opis dla juniorów i menedżerów, bez porad |
 | Reguła | tylko w eksporcie | **Co mówi reguła**: krótki dosłowny cytat z oficjalnego źródła z linkiem i datą sprawdzenia albo „Reguła tego skilla”, gdy nikt takiej nie publikuje (86 cytatów i 6 dodatkowych, każdy porównany słowo w słowo 14 listopada 2026: cytaty z modern-web-guidance z przewodnikami na przypiętym commicie, pozostałe z aktualnymi stronami) |
 | Poprawki | brak | **kierunek poprawki**, techniczny i zwięzły, tylko w zwiniętych „Szczegółach dla specjalistów” każdego problemu |
-| Strony | jedna | **do 50 na serwis**, z listy adresów lub z sitemapy, czytane pojedynczo z poszanowaniem robots.txt; limit jest podany jako sprawdzone / wszystkie, z każdą pominiętą stroną i powodem |
+| Strony | jedna | **do 50 na serwis**, z listy adresów lub z sitemapy, najwyżej 3 naraz, z poszanowaniem robots.txt, `Crawl-delay` i `Retry-After`; limit jest podany jako sprawdzone / wszystkie, z każdą pominiętą stroną i powodem |
 | Serwis | — | **raport serwisu**: strony × problemy, problemy powtarzające się na wielu stronach zgrupowane jako „na N stronach” oraz kontrole możliwe tylko na zestawie stron (powtórzone title, opisy i h1, strony osierocone, głębokość linków, pary hreflang, łańcuchy canonical, linki wewnętrzne przez przekierowania, zbyt krótkie strony) |
 | Przed/po | — | `--compare old-export.json`: ustalenia naprawione, nowe i bez zmian dla każdej strony |
 | Na ile tekst brzmi jak wygenerowany | ten sam blok | ten sam blok na każdej stronie serwisu, test podmiany z `style/<page>.json` |
-| Historia | — | każdy przebieg zapisany jako migawka we własnym folderze użytkownika, którego nie zeruje ani nowy czat, ani nowy folder, ani nowa wersja skilla, i przenoszony wewnątrz każdego raportu; **oś czasu** każdej strony, **co się zmieniło od poprzedniego przebiegu** (title, opis, canonical, h1, liczba słów, typy schema, robots.txt i każdy bot, hreflang, fragmenty nowe, utracone i zmienione, problemy naprawione, nowe i bez zmian) oraz **wszystkie audyty w historii**, jeden wiersz na adres, dowolna strona i dowolny serwis |
+| Historia | — | każdy przebieg zapisany jako migawka we własnym folderze użytkownika, którego nie zeruje ani nowy czat, ani nowy folder, ani nowa wersja skilla, a przebiegi tego serwisu są przenoszone wewnątrz jego raportu; **oś czasu** każdej strony, **co się zmieniło od poprzedniego przebiegu** (title, opis, canonical, h1, liczba słów, typy schema, robots.txt i każdy bot, hreflang, fragmenty nowe, utracone i zmienione, problemy naprawione, nowe i bez zmian) oraz **sprawdzone strony tego serwisu**, jeden wiersz na adres |
 
-W raporcie każde ustalenie w sekcji *Najpierw przejrzyj te ustalenia* i w wybranym miejscu rozwija się do prostego opisu i tego, co mówi reguła; historia oraz przed/po są pod sekcją *Gdzie na stronie*; kierunki poprawek leżą w szczegółach dla specjalistów każdego problemu, w sekcji *Wszystkie sprawdzenia i szczegóły techniczne*.
+Raport zaczyna się od wyniku: wniosek, liczba problemów według wagi, co przejrzeć najpierw i co to znaczy. Reszta jest zwinięta do jednego wiersza na sekcję: miejsca na stronie, przed i po, historia, *Wszystkie problemy* (każdy z opisem, regułą i kierunkiem poprawki w szczegółach dla specjalistów), wszystkie sprawdzenia. Metoda jest ostatnią sekcją. W druku wszystko jest rozwinięte.
 
 Wszystko zostaje lokalnie: bez serwera, bez wysyłania danych. Skrypty nie wywołują żadnego modelu; części z oceną pisze agent, który uruchamia skill, i są oznaczone jego modelem.
 
@@ -35,7 +35,7 @@ Wszystko zostaje lokalnie: bez serwera, bez wysyłania danych. Skrypty nie wywo�
 
 ![Gdzie na stronie: każda strefa zacieniona według wagi swoich ustaleń](docs/ai-search-audit-full-heat-1280.png)
 
-![Historia strony: dwa przebiegi, co się między nimi zmieniło i wszystkie audyty w historii](docs/ai-search-audit-full-history-1280.png)
+![Historia strony: dwa przebiegi, co się między nimi zmieniło i sprawdzone strony tego serwisu](docs/ai-search-audit-full-history-1280.png)
 
 Na ile tekst brzmi jak wygenerowany, na dole każdego raportu strony: wskaźnik szablonowości, słowa-markery, test podmiany i każdy fragment z dowodami. To nie wykrywa autorstwa i blok mówi to wprost:
 
@@ -45,7 +45,7 @@ Raport serwisu:
 
 ![Raport serwisu z przykładowego przebiegu](docs/ai-search-audit-full-site-1280.png)
 
-Każdy raport otwiera się w jasnym motywie, ciemny włącza przełącznik; raport czyta się po angielsku, ukraińsku lub polsku.
+Każdy raport przyjmuje jasny lub ciemny motyw systemu, jest też przełącznik; raport czyta się po angielsku, ukraińsku lub polsku.
 
 ## Przykłady
 
@@ -152,9 +152,9 @@ node dist/read.mjs --urls urls.txt --out-dir readings          # albo: --sitemap
 node dist/audit.mjs --site readings/site.json --judgement judgement.json --out-dir report
 ```
 
-**Uprzejmość:** strony są czytane pojedynczo, co najmniej co 1 sekundę (`--delay`, nigdy poniżej 500 ms), dłużej, gdy robots.txt ustawia `Crawl-delay` (do 10 s), i tylko tam, gdzie robots.txt pozwala pobierać `GetLoopLoop` (w przeciwnym razie `*`); jeśli robots.txt nie odpowiada, żadna strona tego serwisu nie zostanie przeczytana. Zapytania powtarzające się między stronami (robots.txt, sitemapa, wspólne linki) są obsługiwane z pamięci.
+**Uprzejmość:** strony są czytane najwyżej po 3 naraz na host (`--parallel`), w odstępach co najmniej 0,5 s (`--delay`), pojedynczo, gdy robots.txt ustawia `Crawl-delay` (do 10 s), i wolniej po 429 lub `Retry-After`; i tylko tam, gdzie robots.txt pozwala pobierać `GetLoopLoop` (w przeciwnym razie `*`); jeśli robots.txt nie odpowiada, żadna strona tego serwisu nie zostanie przeczytana. Zapytania powtarzające się między stronami (robots.txt, sitemapa, wspólne linki) są obsługiwane z pamięci.
 
-**Historia:** każdy przebieg `audit.mjs` zapisuje swój eksport w `~/.ai-search-audit/history/<host>/<path>/<date>.json` (albo w `$AI_SEARCH_AUDIT_HISTORY`; `--history dir` dla innego folderu, `--no-history`, by nic nie zapisywać). Folder należy do użytkownika, nie do skilla, więc aktualizacja skilla go nie rusza; folder, który starsza wersja zostawiła w katalogu roboczym, zostanie skopiowany. Każdy raport niesie też całą historię, więc tam, gdzie dysk czatu nie przetrwa (claude.ai, nowa piaskownica Cowork), kolejny przebieg odzyskuje ją z wcześniejszego raportu: `--history-from report.html` (albo folder z raportami, eksportami lub `site.json`), niezależnie od tego, jakiej strony czy serwisu dotyczył. Ponowny audyt tego samego odczytu nadpisuje jego migawkę. Usuń folder, żeby usunąć historię.
+**Historia:** każdy przebieg `audit.mjs` zapisuje swój eksport w `~/.ai-search-audit/history/<host>/<path>/<date>.json` (albo w `$AI_SEARCH_AUDIT_HISTORY`; `--history dir` dla innego folderu, `--no-history`, by nic nie zapisywać). Folder należy do użytkownika, nie do skilla, więc aktualizacja skilla go nie rusza; folder, który starsza wersja zostawiła w katalogu roboczym, zostanie skopiowany. Każdy raport niesie też historię swojego serwisu, więc tam, gdzie dysk czatu nie przetrwa (claude.ai, nowa piaskownica Cowork), kolejny przebieg odzyskuje ją z wcześniejszego raportu: `--history-from report.html` (albo folder z raportami, eksportami lub `site.json`), niezależnie od tego, jakiej strony serwisu dotyczył. Raport nigdy nie zawiera audytów innych serwisów ani ścieżek twojego komputera; `node dist/audit.mjs --list-history` wypisuje strony wszystkich serwisów, tylko w terminalu. Ponowny audyt tego samego odczytu nadpisuje jego migawkę. Usuń folder, żeby usunąć historię.
 
 ### Własne progi tego skilla
 

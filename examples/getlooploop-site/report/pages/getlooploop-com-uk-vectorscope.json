@@ -1,6 +1,7 @@
 {
   "schema": "getlooploop/ai-search-audit@1",
-  "skillVersion": "2.110",
+  "skillVersion": "2.116",
+  "update": null,
   "producedBy": "ai-search-audit skill, Lite (local; deterministic checks, and the agent's own judgement where marked; the scripts call no model)",
   "createdAt": "2026-10-17T12:59:37.535Z",
   "edition": "full",
@@ -25,8 +26,11 @@
     "blocking": 0,
     "high": 0,
     "medium": 8,
-    "low": 13
+    "low": 13,
+    "dropped": 0
   },
+  "dropped": [],
+  "dropJudgement": null,
   "tiles": [
     {
       "id": "classic",
@@ -139,7 +143,7 @@
             "name": "Google Crawling Infrastructure: HTTP status codes",
             "url": "https://developers.google.com/crawling/docs/troubleshooting/http-status-codes"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -210,7 +214,7 @@
             "name": "Google Search Central: introduction to structured data",
             "url": "https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -589,7 +593,7 @@
             "name": "HTML Standard: the nav element",
             "url": "https://html.spec.whatwg.org/multipage/sections.html#the-nav-element"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -597,6 +601,24 @@
           "uk": "Обгорніть списки посилань у <nav> (або <aside>) поза основним потоком тексту.",
           "audience": "specialists"
         }
+      },
+      "rubric": {
+        "keepWhen": [
+          {
+            "id": "nav_in_content:keep-1",
+            "text": "The short lines are menu items, tag lists, breadcrumbs, share buttons or link lists inside the main text."
+          }
+        ],
+        "dropWhen": [
+          {
+            "id": "nav_in_content:drop-1",
+            "text": "The short lines are content the page is about: product names, specifications, a list of values."
+          },
+          {
+            "id": "nav_in_content:drop-2",
+            "text": "The short lines are verse, lyrics, an address block or code."
+          }
+        ]
       }
     },
     {
@@ -1211,7 +1233,7 @@
             "name": "Google Search Central: documentation updates (FAQ rich result, 7 May 2026)",
             "url": "https://developers.google.com/search/updates"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -1280,7 +1302,7 @@
             "name": "Google Search Central: documentation updates (FAQ rich result, 7 May 2026)",
             "url": "https://developers.google.com/search/updates"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -1328,6 +1350,10 @@
         {
           "name": "This skill's rule (README, the thresholds)",
           "url": "https://github.com/Olexan-art/ai-search-audit#this-skills-own-thresholds"
+        },
+        {
+          "name": "modern-web-guidance: optimize script priority",
+          "url": "https://github.com/GoogleChrome/modern-web-guidance/blob/4dd968349e54ca45a05dd5c818fb035c9054b022/skills/modern-web-guidance/guides/performance/optimize-script-priority.md"
         }
       ],
       "explanation": {
@@ -1349,7 +1375,19 @@
           "source": {
             "name": "This skill's rule (README, the thresholds)",
             "url": "https://github.com/Olexan-art/ai-search-audit#this-skills-own-thresholds"
-          }
+          },
+          "also": [
+            {
+              "kind": "quote",
+              "quote": "For scripts that are not needed immediately (e.g., analytics, ads, or below-the-fold widgets), add fetchpriority=\"low\" and ensure they have a async, defer, or module attribute to avoid blocking.",
+              "source": {
+                "name": "modern-web-guidance: optimize script priority",
+                "url": "https://github.com/GoogleChrome/modern-web-guidance/blob/4dd968349e54ca45a05dd5c818fb035c9054b022/skills/modern-web-guidance/guides/performance/optimize-script-priority.md"
+              },
+              "checked": "2026-11-14",
+              "language": "en"
+            }
+          ]
         },
         "fixDirection": {
           "en": "Cut inline JSON, SVG and CSS bulk; defer, async or drop scripts; lazy-load widgets below the fold.",
@@ -1485,7 +1523,7 @@
             "name": "MDN: X-Content-Type-Options",
             "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Content-Type-Options"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -1548,7 +1586,7 @@
             "name": "Google Search Central: creating helpful, reliable, people-first content",
             "url": "https://developers.google.com/search/docs/fundamentals/creating-helpful-content"
           },
-          "checked": "2026-10-17",
+          "checked": "2026-11-14",
           "language": "en"
         },
         "fixDirection": {
@@ -1641,7 +1679,7 @@
       }
     }
   ],
-  "rulesChecked": "2026-10-17",
+  "rulesChecked": "2026-11-14",
   "state": {
     "title": "Семантичне розбиття сторінки — Vectorscope",
     "description": "Безкоштовно: вставте URL і побачте семантичне розбиття сторінки — уривки, які бере ретривер, їхні групи за змістом і що не вміщується в ліміт 26.",
@@ -1838,7 +1876,6 @@
     ]
   },
   "history": {
-    "folder": "C:\\DEV\\ai-search-audit-full\\examples\\history\\www.getlooploop.com\\uk-vectorscope",
     "total": 2,
     "older": 0,
     "runs": [
@@ -1866,8 +1903,7 @@
       }
     ],
     "previous": {
-      "createdAt": "2026-10-16T18:39:14.000Z",
-      "file": "2026-10-16T18-39-14.000Z.json"
+      "createdAt": "2026-10-16T18:39:14.000Z"
     },
     "drift": {
       "since": "2026-10-16T18:39:14.000Z",
@@ -2373,6 +2409,12 @@
       "owner": "dev",
       "layer": "derived"
     },
+    "script_render_blocking": {
+      "severity": "low",
+      "area": "classic",
+      "owner": "dev",
+      "layer": "measured"
+    },
     "url_unreadable": {
       "severity": "low",
       "area": "classic",
@@ -2488,6 +2530,18 @@
       "layer": "measured"
     },
     "image_not_lazy": {
+      "severity": "low",
+      "area": "classic",
+      "owner": "dev",
+      "layer": "measured"
+    },
+    "image_preload_lazy": {
+      "severity": "low",
+      "area": "classic",
+      "owner": "dev",
+      "layer": "measured"
+    },
+    "image_fetchpriority_overused": {
       "severity": "low",
       "area": "classic",
       "owner": "dev",
@@ -2883,7 +2937,8 @@
           "passage": 5,
           "verdict": "partial",
           "citable": false,
-          "quote": "Якщо ваша відповідь, відмінність або FAQ лежать нижче межі, лікується це не додаванням слів"
+          "quote": "Якщо ваша відповідь, відмінність або FAQ лежать нижче межі, лікується це не додаванням слів",
+          "miss": null
         },
         {
           "id": "q2",
@@ -2894,7 +2949,8 @@
           "passage": 3,
           "verdict": "complete",
           "citable": true,
-          "quote": "Це прочитання бере зі сторінки не більше 26 фрагментів."
+          "quote": "Це прочитання бере зі сторінки не більше 26 фрагментів.",
+          "miss": null
         },
         {
           "id": "q3",
@@ -2905,7 +2961,8 @@
           "passage": 5,
           "verdict": "complete",
           "citable": true,
-          "quote": "Система пошуку читає зі сторінки фіксовану кількість фрагментів, а решту ігнорує, тож усе нижче цієї межі невидиме, яким би добрим воно не було."
+          "quote": "Система пошуку читає зі сторінки фіксовану кількість фрагментів, а решту ігнорує, тож усе нижче цієї межі невидиме, яким би добрим воно не було.",
+          "miss": null
         },
         {
           "id": "q4",
@@ -2916,7 +2973,8 @@
           "passage": 1,
           "verdict": "partial",
           "citable": false,
-          "quote": "Безкоштовний ліміт на відвідувача, акаунт не потрібен."
+          "quote": "Безкоштовний ліміт на відвідувача, акаунт не потрібен.",
+          "miss": null
         },
         {
           "id": "q5",
@@ -2928,7 +2986,8 @@
           "passage": 13,
           "verdict": "complete",
           "citable": true,
-          "quote": "Прочитане тримається недовго, щоб ним можна було поділитися посиланням, а сама завантажена сторінка після формування звіту не зберігається."
+          "quote": "Прочитане тримається недовго, щоб ним можна було поділитися посиланням, а сама завантажена сторінка після формування звіту не зберігається.",
+          "miss": null
         },
         {
           "id": "q6",
@@ -2939,7 +2998,8 @@
           "passage": 13,
           "verdict": "complete",
           "citable": true,
-          "quote": "Розбиття за заголовками ріже по власних заголовках сторінки; семантичне ріже там, де змінюється зміст, є там заголовок чи ні."
+          "quote": "Розбиття за заголовками ріже по власних заголовках сторінки; семантичне ріже там, де змінюється зміст, є там заголовок чи ні.",
+          "miss": null
         },
         {
           "id": "q7",
@@ -2951,7 +3011,8 @@
           "passage": 4,
           "verdict": "complete",
           "citable": true,
-          "quote": "Це не доводить, що будь-який асистент проіндексував сторінку."
+          "quote": "Це не доводить, що будь-який асистент проіндексував сторінку.",
+          "miss": null
         },
         {
           "id": "q8",
@@ -2963,7 +3024,8 @@
           "passage": 9,
           "verdict": "complete",
           "citable": true,
-          "quote": "Чанкер (розрізи по h2, далі вікна у 2000 символів із перекриттям у 200), модель ембедингів і межа тут — ті самі, що продукт запускає у продакшені."
+          "quote": "Чанкер (розрізи по h2, далі вікна у 2000 символів із перекриттям у 200), модель ембедингів і межа тут — ті самі, що продукт запускає у продакшені.",
+          "miss": null
         },
         {
           "id": "q9",
@@ -2975,7 +3037,8 @@
           "passage": 5,
           "verdict": "partial",
           "citable": false,
-          "quote": "Типові причини, у порядку частоти: текст, який малює лише JavaScript"
+          "quote": "Типові причини, у порядку частоти: текст, який малює лише JavaScript",
+          "miss": null
         },
         {
           "id": "q10",
@@ -2986,7 +3049,8 @@
           "passage": 14,
           "verdict": "partial",
           "citable": false,
-          "quote": "обмеженням частоти, а не з платною стіною"
+          "quote": "обмеженням частоти, а не з платною стіною",
+          "miss": null
         },
         {
           "id": "q11",
@@ -2997,7 +3061,8 @@
           "passage": null,
           "verdict": "missing",
           "citable": false,
-          "quote": null
+          "quote": null,
+          "miss": null
         },
         {
           "id": "q12",
@@ -3009,7 +3074,8 @@
           "passage": null,
           "verdict": "missing",
           "citable": false,
-          "quote": null
+          "quote": null,
+          "miss": null
         }
       ],
       "topic": "як ШІ-ретривер ріже сторінку на фрагменти",
@@ -3129,12 +3195,16 @@
           "reviews": null
         },
         {
-          "platform": "vetteral",
+          "platform": "peerhaven",
           "knows": false,
           "rating": null,
           "reviews": null
         }
       ],
+      "control": {
+        "code": "peerhaven",
+        "name": "Peerhaven"
+      },
       "judgement": {
         "agent": "Claude Code",
         "model": "Claude Opus 5.5"
@@ -3233,6 +3303,166 @@
         }
       }
     ]
+  },
+  "answerMap": {
+    "rows": [
+      {
+        "id": "q11",
+        "n": 11,
+        "question": "Можна вставити посилання на PDF замість вебсторінки?",
+        "verdict": "missing",
+        "passage": null,
+        "quote": null,
+        "citable": false,
+        "direct": false,
+        "quality": 0,
+        "miss": null
+      },
+      {
+        "id": "q12",
+        "n": 12,
+        "question": "Потрібна сторінка відкривається лише після входу на моєму ноутбуці. Він її прочитає?",
+        "verdict": "missing",
+        "passage": null,
+        "quote": null,
+        "citable": false,
+        "direct": false,
+        "quality": 0,
+        "miss": null
+      },
+      {
+        "id": "q1",
+        "n": 1,
+        "question": "Завтра запускаємо сторінку: чи асистент узагалі побачить FAQ унизу?",
+        "verdict": "partial",
+        "passage": 5,
+        "quote": "Якщо ваша відповідь, відмінність або FAQ лежать нижче межі, лікується це не додаванням слів",
+        "citable": false,
+        "direct": false,
+        "quality": 25,
+        "miss": null
+      },
+      {
+        "id": "q4",
+        "n": 4,
+        "question": "Чи можна перевірити сторінку з телефона, нічого не встановлюючи?",
+        "verdict": "partial",
+        "passage": 1,
+        "quote": "Безкоштовний ліміт на відвідувача, акаунт не потрібен.",
+        "citable": false,
+        "direct": false,
+        "quality": 25,
+        "miss": null
+      },
+      {
+        "id": "q9",
+        "n": 9,
+        "question": "Наш сайт — застосунок на React. Текст, що довантажується, взагалі прочитають?",
+        "verdict": "partial",
+        "passage": 5,
+        "quote": "Типові причини, у порядку частоти: текст, який малює лише JavaScript",
+        "citable": false,
+        "direct": false,
+        "quality": 25,
+        "miss": null
+      },
+      {
+        "id": "q10",
+        "n": 10,
+        "question": "До п’ятниці треба перевірити двадцять сторінок. Є якийсь ліміт?",
+        "verdict": "partial",
+        "passage": 14,
+        "quote": "обмеженням частоти, а не з платною стіною",
+        "citable": false,
+        "direct": true,
+        "quality": 50,
+        "miss": null
+      },
+      {
+        "id": "q2",
+        "n": 2,
+        "question": "Скільки фрагментів він бере з однієї сторінки?",
+        "verdict": "complete",
+        "passage": 3,
+        "quote": "Це прочитання бере зі сторінки не більше 26 фрагментів.",
+        "citable": true,
+        "direct": false,
+        "quality": 75,
+        "miss": null
+      },
+      {
+        "id": "q3",
+        "n": 3,
+        "question": "Я написав довгий гайд, а останні розділи ніхто не цитує. Чому?",
+        "verdict": "complete",
+        "passage": 5,
+        "quote": "Система пошуку читає зі сторінки фіксовану кількість фрагментів, а решту ігнорує, тож усе нижче цієї межі невидиме, яким би добрим воно не було.",
+        "citable": true,
+        "direct": false,
+        "quality": 75,
+        "miss": null
+      },
+      {
+        "id": "q5",
+        "n": 5,
+        "question": "Ви зберігаєте копію сторінки, яку я вставляю?",
+        "verdict": "complete",
+        "passage": 13,
+        "quote": "Прочитане тримається недовго, щоб ним можна було поділитися посиланням, а сама завантажена сторінка після формування звіту не зберігається.",
+        "citable": true,
+        "direct": false,
+        "quality": 75,
+        "miss": null
+      },
+      {
+        "id": "q6",
+        "n": 6,
+        "question": "Чим поділ за заголовками відрізняється від поділу за змістом?",
+        "verdict": "complete",
+        "passage": 13,
+        "quote": "Розбиття за заголовками ріже по власних заголовках сторінки; семантичне ріже там, де змінюється зміст, є там заголовок чи ні.",
+        "citable": true,
+        "direct": false,
+        "quality": 75,
+        "miss": null
+      },
+      {
+        "id": "q8",
+        "n": 8,
+        "question": "Порівнюю зі своїм RAG-чанкером: яке тут вікно і яке перекриття?",
+        "verdict": "complete",
+        "passage": 9,
+        "quote": "Чанкер (розрізи по h2, далі вікна у 2000 символів із перекриттям у 200), модель ембедингів і межа тут — ті самі, що продукт запускає у продакшені.",
+        "citable": true,
+        "direct": false,
+        "quality": 75,
+        "miss": null
+      },
+      {
+        "id": "q7",
+        "n": 7,
+        "question": "Клієнт просто зараз питає, чому його сторінки немає в ChatGPT. Це покаже, чи вона проіндексована?",
+        "verdict": "complete",
+        "passage": 4,
+        "quote": "Це не доводить, що будь-який асистент проіндексував сторінку.",
+        "citable": true,
+        "direct": true,
+        "quality": 100,
+        "miss": null
+      }
+    ],
+    "addFirst": [
+      "q11",
+      "q12",
+      "q1"
+    ],
+    "summary": {
+      "questions": 12,
+      "complete": 6,
+      "partial": 4,
+      "missing": 2,
+      "average": 50
+    }
   },
   "generatedText": {
     "versions": {
@@ -5087,6 +5317,8 @@
         ]
       }
     ],
+    "total": 3,
+    "more": 0,
     "sites": 1,
     "runs": 6,
     "dropped": 0
