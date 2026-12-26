@@ -39,7 +39,9 @@ export function robotsOnce(pageUrl, robotsCache) {
 
 /** Fetch the page itself; every failure becomes a refusal code. */
 async function fetchPage(url) {
-  const r = await guardedFetch(url, { accept: "text/html,application/xhtml+xml", noCache: true });
+  const r = await guardedFetch(url, { accept: "text/html,application/xhtml+xml", noCache: true, retry: true });
+  // The host asked for a longer break than a run can wait: refused by it, not out of reach.
+  if (r.limited) return { ok: false, reason: "blocked", status: 429, chain: r.chain };
   if (!r.ok) return { ok: false, reason: r.reason === "too_many_redirects" ? "http_error" : r.reason, status: r.status, chain: r.chain };
   if ([401, 403, 429].includes(r.status)) return { ok: false, reason: "blocked", status: r.status, chain: r.chain };
   if (r.status >= 300) return { ok: false, reason: "http_error", status: r.status, chain: r.chain };

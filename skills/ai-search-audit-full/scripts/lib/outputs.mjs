@@ -103,7 +103,7 @@ export function renderMarkdown(model) {
   }
   if (model.history) {
     const h = model.history;
-    o.push("", `## History (${h.total} runs, kept in \`${h.folder}\`)`, "", "| Run | Problems | Blocking · high · medium · low |", "|---|---|---|");
+    o.push("", `## History (${h.total} runs, kept on the machine that ran the audit)`, "", "| Run | Problems | Blocking · high · medium · low |", "|---|---|---|");
     for (const run of h.runs) o.push(`| ${run.createdAt}${run.current ? " (this run)" : ""}${run.saved ? " (saved copy)" : ""} | ${run.refused ? run.refused : run.total} | ${run.refused ? "—" : `${run.blocking} · ${run.high} · ${run.medium} · ${run.low}`} |`);
     if (h.older) o.push("", `${h.older} older runs not shown.`);
     const d = h.drift;
@@ -117,13 +117,14 @@ export function renderMarkdown(model) {
       for (const l of d.hreflang.added) o.push(`- hreflang added: ${cell(l)}`);
       for (const l of d.hreflang.removed) o.push(`- hreflang removed: ${cell(l)}`);
       if (d.passages) o.push(`- passages: ${d.passages.added} new, ${d.passages.lost} lost, ${d.passages.unchanged} unchanged`);
-      o.push(`- findings: ${d.findings.counts.fixed} fixed, ${d.findings.counts.new} new, ${d.findings.counts.unchanged} unchanged`);
+      if (d.findings.counts) o.push(`- findings: ${d.findings.counts.fixed} fixed, ${d.findings.counts.new} new, ${d.findings.counts.unchanged} unchanged`);
     }
     const ix = model.historyIndex;
-    if (ix && ix.pages.length > 1) {
-      o.push("", `### Every audit in this history (${ix.runs} runs · ${ix.pages.length} pages · ${ix.sites} sites)`, "", "| Page | Runs | First run | Last run | Problems, last run |", "|---|---|---|---|---|");
+    if (ix && ix.total > 1) {
+      o.push("", `### Every audited page of this site (${ix.runs} runs · ${ix.total} pages)`, "", "| Page | Runs | First run | Last run | Problems, last run |", "|---|---|---|---|---|");
       for (const p of ix.pages) o.push(`| ${cell(p.url)}${p.current ? " (this page)" : ""} | ${p.runs} | ${p.first} | ${p.last} | ${p.refused ? "refused" : p.lastCounts ? p.lastCounts.total : "—"} |`);
     }
+    if (ix?.more) o.push("", `${ix.more} more pages of this site not listed.`);
     if (ix?.dropped) o.push("", `${ix.dropped} older runs did not fit in the report; they stay in the history folder.`);
   }
   if (model.generated) o.push("", ...generatedMarkdown(model.generated));
@@ -199,7 +200,7 @@ export function buildExport(model) {
     state: pageState(r),
     ...(model.site ? { site: { current: model.site.current, evaluated: model.site.evaluated, total: model.site.total, leftOut: model.site.leftOut, pages: model.site.pages.map((p) => ({ slug: p.slug, url: p.url, ok: p.ok })) } } : {}),
     ...(model.compare ? { compare: model.compare } : {}),
-    ...(model.history ? { history: { folder: model.history.folder, total: model.history.total, older: model.history.older, runs: model.history.runs, previous: model.history.previous, drift: model.history.drift } } : {}),
+    ...(model.history ? { history: { total: model.history.total, older: model.history.older, runs: model.history.runs, previous: model.history.previous, drift: model.history.drift } } : {}),
     codes: Object.fromEntries(Object.entries(CODES).map(([k, v]) => [k, { severity: v.severity, area: v.area, owner: v.owner, layer: v.layer || "measured" }])),
     layers: { measured: "what a script counted on the page; any agent gets the same value", derived: "computed from measured values by a fixed formula", judgement: "the agent's model read or answered it; another model may judge differently" },
     judgement: { ...model.judgement, questions: model.extra?.questions || null, brand: model.extra?.brand || null, reviews: model.extra?.reviews || null },

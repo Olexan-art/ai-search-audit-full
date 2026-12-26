@@ -39,6 +39,7 @@ const S = {
     cap: ["past the cap", "за лімітом", "poza limitem"],
     robots_disallowed: ["robots.txt closes it to this crawler", "robots.txt закриває її для цього краулера", "robots.txt zamyka ją dla tego crawlera"],
     robots_unreachable: ["robots.txt does not answer: assumed closed", "robots.txt не відповідає: вважається закритою", "robots.txt nie odpowiada: przyjęto, że jest zamknięta"],
+    rate_limited: ["the site asked for a longer break than the audit waits", "сайт попросив довшу перерву, ніж чекає аудит", "serwis poprosił o dłuższą przerwę, niż czeka audyt"],
     duplicate: ["listed twice", "указано двічі", "podana dwukrotnie"],
     invalid_url: ["not a web address", "не вебадреса", "to nie jest adres internetowy"],
     blocked_scheme: ["not http or https", "не http чи https", "ani http, ani https"],
@@ -46,11 +47,20 @@ const S = {
     blocked_address: ["not a public address", "не публічна адреса", "to nie jest publiczny adres"],
   },
   listed: [(a, b) => `${a} of ${b} listed`, (a, b) => `перелічено ${a} із ${b}`, (a, b) => `wymieniono ${a} z ${b}`],
-  sourceUrls: [(f) => `from the URL list ${f}`, (f) => `зі списку адрес ${f}`, (f) => `z listy adresów ${f}`],
+  sourceUrls: [(n) => `from a list of ${en(n, "URL", "URLs")}`, (n) => `зі списку: ${uk(n, "адреса", "адреси", "адрес")}`, (n) => `z listy: ${pl(n, "adres", "adresy", "adresów")}`],
   sourceSitemap: [(u) => `from the sitemap ${u}`, (u) => `із sitemap ${u}`, (u) => `z sitemap ${u}`],
   childUnread: [(n, c) => `${en(n, "child sitemap", "child sitemaps")} not read (cap ${c})`, (n, c) => `${uk(n, "дочірній sitemap", "дочірні sitemap", "дочірніх sitemap")} не прочитано (ліміт ${c})`, (n, c) => `nie przeczytano: ${pl(n, "podrzędna sitemap", "podrzędne sitemapy", "podrzędnych sitemap")} (limit ${c})`],
   offHost: [(n) => `${en(n, "sitemap URL", "sitemap URLs")} on another host left out`, (n) => `${uk(n, "адресу", "адреси", "адрес")} sitemap на іншому хості пропущено`, (n) => `pominięto ${pl(n, "adres", "adresy", "adresów")} z sitemap na innym hoście`],
-  polite: [(d) => `Pages were read one at a time, ${d} ms apart (longer where robots.txt asks for a Crawl-delay), as GetLoopLoop/1.0; requests repeated across pages (robots.txt, the sitemap, shared links) were answered from this run's memory.`, (d) => `Сторінки читали по одній, з паузою ${d} мс (довшою, де robots.txt просить Crawl-delay), як GetLoopLoop/1.0; запити, що повторюються між сторінками (robots.txt, sitemap, спільні посилання), бралися з пам’яті цього запуску.`, (d) => `Strony czytano po jednej, w odstępach ${d} ms (dłuższych tam, gdzie robots.txt prosi o Crawl-delay), jako GetLoopLoop/1.0; żądania powtarzające się między stronami (robots.txt, sitemap, wspólne linki) obsłużono z pamięci tego uruchomienia.`],
+  polite: [
+    (p) => `Pages were read ${p.sequential ? "one at a time" : `up to ${p.parallel} at once`}, ${p.delayMs} ms apart or more (one at a time, and slower, where robots.txt asks for a Crawl-delay), as GetLoopLoop/1.0; requests repeated across pages (robots.txt, the sitemap, shared links) were answered from this run's memory.`,
+    (p) => `Сторінки читали ${p.sequential ? "по одній" : `до ${p.parallel} одночасно`}, з проміжком від ${p.delayMs} мс (по одній і повільніше, де robots.txt просить Crawl-delay), як GetLoopLoop/1.0; запити, що повторюються між сторінками (robots.txt, sitemap, спільні посилання), бралися з пам’яті цього запуску.`,
+    (p) => `Strony czytano ${p.sequential ? "po jednej" : `do ${p.parallel} naraz`}, w odstępach co najmniej ${p.delayMs} ms (po jednej i wolniej tam, gdzie robots.txt prosi o Crawl-delay), jako GetLoopLoop/1.0; żądania powtarzające się między stronami (robots.txt, sitemap, wspólne linki) obsłużono z pamięci tego uruchomienia.`,
+  ],
+  rateLimited: [
+    (o, n, c) => `${o} answered “too many requests” ${en(n, "time", "times")}: ${c ? "the audit stopped asking it" : "the audit went on one request at a time"}.`,
+    (o, n, c) => `${o}: відповідь «забагато запитів» ${uk(n, "раз", "рази", "разів")}; ${c ? "аудит припинив запити" : "далі аудит ішов по одному запиту"}.`,
+    (o, n, c) => `${o}: odpowiedź „zbyt wiele żądań” ${pl(n, "raz", "razy", "razy")}; ${c ? "audyt przestał wysyłać żądania" : "dalej audyt wysyłał po jednym żądaniu"}.`,
+  ],
   longDelay: [(o, d, u) => `${o} asks for a Crawl-delay of ${d} s; ${u} s was used.`, (o, d, u) => `${o} просить Crawl-delay ${d} с; використано ${u} с.`, (o, d, u) => `${o} prosi o Crawl-delay ${d} s; użyto ${u} s.`],
   pages: ["Pages", "Сторінки", "Strony"],
   refused: ["not audited", "не перевірено", "nie sprawdzono"],
@@ -90,6 +100,9 @@ const S = {
   allSub: ["What was audited · Pages × problems · Problems on one page · Severity", "Що перевірено · Сторінки × проблеми · Проблеми на одній сторінці · Серйозність", "Co sprawdzono · Strony × problemy · Problemy na jednej stronie · Waga"],
   cannotSite: ["Each page report lists what one page's check cannot see; the site audit adds one limit: at most 50 pages, every page left out listed above.", "Кожен звіт сторінки перелічує, чого не бачить перевірка однієї сторінки; аудит сайту додає одне обмеження: щонайбільше 50 сторінок, і кожну пропущену перелічено вище.", "Każdy raport strony wymienia, czego nie widzi sprawdzenie jednej strony; audyt serwisu dodaje jedno ograniczenie: najwyżej 50 stron, a każda pominięta jest wymieniona wyżej."],
 };
+
+/** Where the page list came from, for a file people share: a sitemap's address, but never the name of a local file. */
+const shareableSource = (s) => (s?.kind === "urls" ? { ...s, input: null } : s);
 
 const pathOf = (url) => {
   try {
@@ -158,18 +171,19 @@ const pageLink = (p, hash = "") => `pages/${esc(p.slug)}.html${hash}`;
 function coverageBlock(sm) {
   const m = sm.manifest;
   const o = [`<section class="panel" id="coverage" aria-labelledby="h-coverage">${head("h-coverage", S.coverage, call(S.capLine, m.cap))}`];
-  const src = m.source.kind === "sitemap" ? call(S.sourceSitemap, m.source.input) : call(S.sourceUrls, m.source.input);
+  const src = m.source.kind === "sitemap" ? call(S.sourceSitemap, m.source.input) : call(S.sourceUrls, m.source.listed ?? m.total);
   o.push(`<p class="cov"><b>${P(call(S.evaluated, m.evaluated, m.total))}</b> · ${P(src)}</p>`);
   const caps = [];
   if (m.leftOut.count) caps.push(`<li>${P(call(S.leftOut, m.leftOut.count))}: ${Object.entries(m.leftOut.byReason).map(([r, n]) => `${n} ${P(S.reason[r] || [r, r, r])}`).join(" · ")}</li>`);
   if (m.source.children?.unread) caps.push(`<li>${P(call(S.childUnread, m.source.children.unread, m.source.children.cap))}</li>`);
   if (m.source.offHost) caps.push(`<li>${P(call(S.offHost, m.source.offHost))}</li>`);
   for (const d of m.politeness.longDelays || []) caps.push(`<li>${P(call(S.longDelay, d.origin, d.crawlDelay, d.used))}</li>`);
+  for (const d of m.politeness.rateLimited || []) caps.push(`<li>${P(call(S.rateLimited, d.origin, d.refusals, d.closed))}</li>`);
   if (caps.length) o.push(`<ul class="caps" id="site-caps">${caps.join("")}</ul>`);
   if (m.leftOut.items.length) {
     o.push(`<details class="cmp-more" id="left-out"><summary>${P(call(S.listed, m.leftOut.listed, m.leftOut.count))}</summary><ol class="left-list">${m.leftOut.items.map((x) => `<li><span class="mono">${esc(clip(x.url, 140))}</span> · ${P(S.reason[x.reason] || [x.reason, x.reason, x.reason])}${x.rule ? ` · <span class="mono">${esc(x.rule)}</span>` : ""}</li>`).join("")}</ol></details>`);
   }
-  o.push(`<p class="capnote">${P(call(S.polite, m.politeness.delayMs))}</p></section>`);
+  o.push(`<p class="capnote">${P(call(S.polite, m.politeness))}</p></section>`);
   return o.join("\n");
 }
 
@@ -197,7 +211,7 @@ function repeatedBlock(sm) {
     const e = explain(c.code);
     const chips = [...c.pages.values()].map((x) => {
       const p = sm.pages.find((y) => y.slug === x.slug);
-      return `<a class="chip mapchip" href="${pageLink(p, `#${x.big ? "big" : "p"}-${esc(x.id)}`)}">${p.i} · ${esc(clip(p.path, 40))}</a>`;
+      return `<a class="chip mapchip" href="${pageLink(p, `#pin-${esc(x.id)}`)}">${p.i} · ${esc(clip(p.path, 40))}</a>`;
     });
     o.push(
       `<li id="rep-${esc(c.code)}"><span class="sev ${c.worst}">${P(SEV[c.worst])}</span><div class="prow-main"><span class="prow-t"><span>${P(e.t)}</span><span class="np">${P(call(S.onPages, c.pages.size))}</span></span><p class="prow-w">${P(e.d)}</p><div class="pg">${chips.join("")}</div><p class="rule"><span class="lbl">${P(UI.ruleSays)}</span> ${ruleText(c.sample)}</p>${siteSpec(c)}</div></li>`,
@@ -226,7 +240,7 @@ function matrixBlock(sm) {
   const rows = sm.codes.map((c) => {
     const cells = ok.map((p) => {
       const x = c.pages.get(p.slug);
-      return x ? `<td class="ht" style="--heat:${heatShare(cellHeat(x), maxCell)}"><a href="${pageLink(p, `#${x.big ? "big" : "p"}-${esc(x.id)}`)}" aria-label="${esc(`${p.path}: ${SEV[x.severity][0]}`)}">${pinIcon(x.severity, x.n > 1 ? x.n : null, 20)}</a></td>` : `<td class="none" aria-label="—">·</td>`;
+      return x ? `<td class="ht" style="--heat:${heatShare(cellHeat(x), maxCell)}"><a href="${pageLink(p, `#pin-${esc(x.id)}`)}" aria-label="${esc(`${p.path}: ${SEV[x.severity][0]}`)}">${pinIcon(x.severity, x.n > 1 ? x.n : null, 20)}</a></td>` : `<td class="none" aria-label="—">·</td>`;
     });
     return `<tr><th scope="row"><a href="#${c.pages.size >= 2 ? "rep" : "one"}-${esc(c.code)}">${P(codeTitle(c.code))}</a></th>${cells.join("")}<td class="n">${c.pages.size}</td></tr>`;
   });
@@ -238,7 +252,7 @@ function singleBlock(sm) {
   const items = sm.single.map((c) => {
     const x = [...c.pages.values()][0];
     const p = sm.pages.find((y) => y.slug === x.slug);
-    return `<li id="one-${esc(c.code)}"><span class="sev ${c.worst}">${P(SEV[c.worst])}</span><div class="prow-main"><span class="prow-t"><span>${P(x.label)}</span></span><p class="prow-p">${P(codeTitle(c.code))} · <a class="chip mapchip" href="${pageLink(p, `#${x.big ? "big" : "p"}-${esc(x.id)}`)}">${p.i} · ${esc(clip(p.path, 40))}</a></p></div></li>`;
+    return `<li id="one-${esc(c.code)}"><span class="sev ${c.worst}">${P(SEV[c.worst])}</span><div class="prow-main"><span class="prow-t"><span>${P(x.label)}</span></span><p class="prow-p">${P(codeTitle(c.code))} · <a class="chip mapchip" href="${pageLink(p, `#pin-${esc(x.id)}`)}">${p.i} · ${esc(clip(p.path, 40))}</a></p></div></li>`;
   });
   return `<section class="panel" id="single" aria-labelledby="h-single">${head("h-single", S.single, call(S.findingsN, sm.single.length))}<ul class="rep">${items.join("")}</ul></section>`;
 }
@@ -349,7 +363,7 @@ export function buildSiteExport(sm, entries) {
     edition: "full",
     createdAt: sm.manifest.createdAt,
     rulesChecked: RULES_CHECKED,
-    source: sm.manifest.source,
+    source: shareableSource(sm.manifest.source),
     cap: sm.manifest.cap,
     total: sm.manifest.total,
     evaluated: sm.manifest.evaluated,
@@ -424,6 +438,6 @@ export function buildSiteRefusalExport(manifest) {
     ...buildRefusalExport(refusedSite(manifest)),
     schema: SITE_EXPORT_SCHEMA,
     pageSchema: EXPORT_SCHEMA,
-    site: { source: manifest.source, stoppedAt: manifest.refused.url, total: manifest.total, evaluated: manifest.evaluated, discarded: (manifest.discarded || []).length, leftOut: manifest.leftOut },
+    site: { source: shareableSource(manifest.source), stoppedAt: manifest.refused.url, total: manifest.total, evaluated: manifest.evaluated, discarded: (manifest.discarded || []).length, leftOut: manifest.leftOut },
   };
 }

@@ -13,9 +13,12 @@
 //        [--reviews reviews.json] [--keyword "phrase"] [--compare old-site.json] [--history dir | --no-history] [--check]
 //
 // --check validates the judgement files against the reading(s) and writes nothing.
+//   node scripts/audit.mjs --list-history [--history dir]
+//
 // Every run saves its export as a snapshot under the history folder (default ~/.ai-search-audit/history,
 // or $AI_SEARCH_AUDIT_HISTORY; never inside the skill's folder), which the report reads back for the
-// timeline and the drift, and every report carries the whole history in a JSON block. --history-from
+// timeline and the drift, and every report carries the runs of its own site, never another's, in a JSON
+// block (2.116). --list-history prints every site's pages, in the terminal only. --history-from
 // takes earlier reports, exports or history folders and adds their runs (2.110). The old default,
 // ./.ai-search-audit/history in the working directory, is read and copied in.
 // A refused reading (ok:false) still gets its report: the URL and the reason, nothing else.
@@ -35,8 +38,9 @@ import { textModules } from "./lib/checks.mjs";
 import { computeGenerated, validateStyle } from "./vendor/vectorscope/generatedText.mjs";
 import { validateDrops } from "./lib/rubrics.mjs";
 import { codesText, EXPLAIN_LANGS, explainText, isCode } from "./lib/explainCli.mjs";
-import { compareFindings, DEFAULT_HISTORY_DIR, history, historyIndex, historyPack, importHistory, resolveHistoryDir, saveSnapshot } from "./lib/history.mjs";
+import { compareFindings, DEFAULT_HISTORY_DIR, history, historyIndex, historyPack, importHistory, resolveHistoryDir, saveSnapshot, siteKey } from "./lib/history.mjs";
 import { SITE_READING_SCHEMA } from "./lib/site.mjs";
+import { localPatterns, scrubLocal } from "./lib/localPaths.mjs";
 import { JUDGEMENT_KEYS, splitJudgement } from "./lib/judgementFile.mjs";
 import { buildSiteExport, buildSiteModel, buildSiteRefusalExport, renderSiteMarkdown, renderSiteRefusal, renderSiteRefusalMarkdown, renderSiteReport, SITE_EXPORT_SCHEMA } from "./lib/siteReport.mjs";
 
@@ -49,6 +53,7 @@ const USAGE = [
   "   --history-from cannot be combined with --no-history. --drops drops.json takes one page.",
   "   or: node dist/audit.mjs --codes [--lang en|uk|pl]          every finding code with its title",
   "   or: node dist/audit.mjs --explain <code> [--lang en|uk|pl]  what one code means: description, fix, rule quotes, sources, rubric",
+  "   or: node dist/audit.mjs --list-history [--history dir]     every audited page of every site, printed here only, never in a report",
   "   --no-update-check (or GETLOOPLOOP_NO_UPDATE_CHECK=1) skips the daily check for a newer version.",
 ].join("\n");
 
@@ -67,6 +72,7 @@ function parseArgs(argv) {
       out.historyFrom.push(v);
     } else if (arg === "--check") out.check = true;
     else if (arg === "--codes") out.codes = true;
+    else if (arg === "--list-history") out.listHistory = true;
     else if (arg === "--no-history") out.noHistory = true;
     else if (arg === "-h" || arg === "--help") out.help = true;
     else if (arg === NO_UPDATE_FLAG) out.noUpdateCheck = true;
@@ -97,6 +103,14 @@ if (args.codes || args.explain) {
     process.exit(2);
   }
   console.log(args.explain ? explainText(args.explain, lang) : codesText(lang));
+  process.exit(0);
+}
+// --list-history: every site's audits, for this terminal. Reports hold their own site's only.
+if (args.listHistory) {
+  const { dir } = resolveHistoryDir(args.history, { skillDir: resolve(dirname(fileURLToPath(import.meta.url)), "..") });
+  const ix = historyIndex(dir, null, { all: true, cap: Infinity });
+  for (const p of ix.pages) console.log(`${p.last}  ${String(p.runs).padStart(3)} run${p.runs === 1 ? " " : "s"}  ${p.refused ? "refused" : `${p.lastCounts?.total ?? "?"} problems`}  ${p.url}`);
+  console.log(`history   ${ix.runs} run${ix.runs === 1 ? "" : "s"} of ${ix.total} page${ix.total === 1 ? "" : "s"} on ${ix.sites} site${ix.sites === 1 ? "" : "s"} in ${dir}`);
   process.exit(0);
 }
 if (args.site && args.drops) {
@@ -212,17 +226,19 @@ function loadCompare(file) {
   return old;
 }
 
+/** Every file people may share is written here: no folder of this computer in it (localPaths.mjs). */
+const patterns = localPatterns([historyDir]);
+const writeShared = (file, text) => writeFileSync(file, scrubLocal(text, patterns));
+
 /** One page, end to end: the model, before and after, the history, and the three outputs. */
 function auditPage(reading, extra, { old = null, site = null, out = {} } = {}) {
   if (!reading.ok) {
     const exp = buildRefusalExport(reading);
-    if (out.html) writeFileSync(out.html, renderRefusal(reading, { site }));
-    if (out.md) writeFileSync(out.md, renderRefusalMarkdown(reading));
-    if (out.json) writeFileSync(out.json, JSON.stringify(exp, null, 2));
-    if (historyDir && exp.page.url) {
-      saveSnapshot(historyDir, exp);
-      if (out.html) writeFileSync(out.html, renderRefusal(reading, { site, historyPack: historyPack(historyDir, exp) }));
-    }
+    const kept = historyDir && siteKey(exp.page.url);
+    if (kept) saveSnapshot(historyDir, exp);
+    if (out.html) writeShared(out.html, renderRefusal(reading, { site, historyPack: kept ? historyPack(historyDir, exp) : null }));
+    if (out.md) writeShared(out.md, renderRefusalMarkdown(reading));
+    if (out.json) writeShared(out.json, JSON.stringify(exp, null, 2));
     return { model: null, exp, hist: null, compare: null };
   }
   const model = buildModel(reading, extra);
@@ -242,14 +258,14 @@ function auditPage(reading, extra, { old = null, site = null, out = {} } = {}) {
   exp = buildExport(model);
   if (historyDir) {
     saveSnapshot(historyDir, exp);
-    // Every run this history holds, any page and any site: listed by URL, and carried inside the report.
+    // The runs of this page's site, and of no other: listed by URL, and carried inside the report.
     model.historyPack = historyPack(historyDir, exp);
-    model.historyIndex = historyIndex(null, exp, model.historyPack);
+    model.historyIndex = historyIndex(historyDir, exp, { pack: model.historyPack });
   }
-  if (out.html) writeFileSync(out.html, renderReport(model));
-  if (out.md) writeFileSync(out.md, renderMarkdown(model));
-  // The written export lists every audit in the history; the snapshot does not carry that list.
-  if (out.json) writeFileSync(out.json, JSON.stringify(model.historyIndex ? { ...exp, historyIndex: model.historyIndex } : exp, null, 2));
+  if (out.html) writeShared(out.html, renderReport(model));
+  if (out.md) writeShared(out.md, renderMarkdown(model));
+  // The written export lists the site's other audited pages; the snapshot does not carry that list.
+  if (out.json) writeShared(out.json, JSON.stringify(model.historyIndex ? { ...exp, historyIndex: model.historyIndex } : exp, null, 2));
   return { model, exp, hist: model.history || null, compare: model.compare || null };
 }
 
@@ -300,8 +316,8 @@ if (args.reading) {
   console.log(`checklist ${["pass", "fail", "warn", "na", "none"].map((s) => `${s} ${cl.filter((x) => x.state === s).length}`).join(" · ")}`);
   for (const cap of model.caps) console.log(`not done  ${cap.t[0]}`);
   if (compare) console.log(`compare   since ${compare.before.createdAt}: ${compare.counts.fixed} fixed · ${compare.counts.new} new · ${compare.counts.unchanged} unchanged`);
-  if (model.historyIndex) console.log(`history   ${model.historyIndex.runs} run${model.historyIndex.runs === 1 ? "" : "s"} of ${model.historyIndex.pages.length} page${model.historyIndex.pages.length === 1 ? "" : "s"} on ${model.historyIndex.sites} site${model.historyIndex.sites === 1 ? "" : "s"} carried in the report`);
-  if (hist) console.log(`history   ${hist.total} run${hist.total === 1 ? "" : "s"} in ${hist.folder}${hist.drift ? ` · since ${hist.drift.since}: ${hist.drift.comparable ? `${hist.drift.changed} changes` : "not comparable"}` : " · first run"}`);
+  if (model.historyIndex) console.log(`history   ${model.historyIndex.runs} run${model.historyIndex.runs === 1 ? "" : "s"} of ${model.historyIndex.total} page${model.historyIndex.total === 1 ? "" : "s"} of this site · the report carries this site's history only`);
+  if (hist) console.log(`history   ${hist.total} run${hist.total === 1 ? "" : "s"} in ${historyDir}${hist.drift ? ` · since ${hist.drift.since}: ${hist.drift.comparable ? `${hist.drift.changed} changes` : "not comparable"}` : " · first run"}`);
   else console.log("history   not saved (--no-history)");
   for (const [k, v] of [["html", args.html], ["md", args.md], ["json", args.json]]) if (v) console.log(`${k.padEnd(9)} ${v}`);
   process.exit(0);
@@ -320,9 +336,11 @@ if (manifest.refused) {
     process.exit(2);
   }
   mkdirSync(args.outDir, { recursive: true });
-  writeFileSync(join(args.outDir, "index.html"), renderSiteRefusal(manifest));
-  writeFileSync(join(args.outDir, "site.md"), renderSiteRefusalMarkdown(manifest));
-  writeFileSync(join(args.outDir, "site.json"), JSON.stringify(buildSiteRefusalExport(manifest), null, 2));
+  const shared = localPatterns([historyDir]);
+  const write = (name, text) => writeFileSync(join(args.outDir, name), scrubLocal(text, shared));
+  write("index.html", renderSiteRefusal(manifest));
+  write("site.md", renderSiteRefusalMarkdown(manifest));
+  write("site.json", JSON.stringify(buildSiteRefusalExport(manifest), null, 2));
   console.log(`REFUSED   ${manifest.refused.reasonCode}: the site audit stopped at ${manifest.refused.url}; no page of this site is analysed`);
   console.log(`html      ${join(args.outDir, "index.html")}`);
   console.log(`md        ${join(args.outDir, "site.md")}`);
@@ -379,10 +397,11 @@ for (const e of pass) {
 }
 const sm = buildSiteModel(manifest, done);
 sm.update = update;
-if (historyDir) sm.historyPack = historyPack(historyDir);
-writeFileSync(join(args.outDir, "index.html"), renderSiteReport(sm));
-writeFileSync(join(args.outDir, "site.md"), renderSiteMarkdown(sm));
-writeFileSync(join(args.outDir, "site.json"), JSON.stringify(buildSiteExport(sm, done), null, 2));
+// The runs of the site or sites this audit read, and of no other.
+if (historyDir) sm.historyPack = historyPack(historyDir, null, { sites: done.map((e) => siteKey(e.exp.page.url)) });
+writeShared(join(args.outDir, "index.html"), renderSiteReport(sm));
+writeShared(join(args.outDir, "site.md"), renderSiteMarkdown(sm));
+writeShared(join(args.outDir, "site.json"), JSON.stringify(buildSiteExport(sm, done), null, 2));
 console.log(`site      ${manifest.evaluated} of ${manifest.total} pages evaluated${manifest.leftOut.count ? ` · ${manifest.leftOut.count} left out` : ""} · ${sm.repeated.length} problems on several pages · ${sm.single.length} on one page`);
 console.log(`history   ${historyDir ? `saved in ${historyDir}` : "not saved (--no-history)"}`);
 console.log(`html      ${join(args.outDir, "index.html")} (and pages/<page>.html)`);

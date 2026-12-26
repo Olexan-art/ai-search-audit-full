@@ -64,30 +64,36 @@ test("read.mjs: a site run is polite or it does not start", () => {
 });
 
 // 2.110: the history outlives the chat, the version and the folder it was made in.
-test("a new chat with an empty sandbox takes the whole history back from an earlier report, any page", async () => {
+// 2.116: a report carries its own site's runs only, so it gives back that site's history.
+test("a new chat with an empty sandbox takes the site's history back from an earlier report, any page", async () => {
   const dir = mkdtempSync(join(tmpdir(), "asa-cli-"));
   const a = await writeReading(dir, "a.json", page({ body: section("Alpha") + section("Beta") }), "2026-10-16T08:00:00.000Z");
   const other = await readingOf(page({ body: section("Gamma") }));
   other.createdAt = "2026-10-17T08:00:00.000Z";
-  other.fetch.finalUrl = "https://another.example/pricing";
+  other.fetch.finalUrl = "https://www.example.org/pricing";
   other.vs.page.url = other.fetch.finalUrl;
   const b = join(dir, "b.json");
   writeFileSync(b, JSON.stringify(other));
   const run = (...args) => execFileSync(process.execPath, [AUDIT, ...args], { cwd: dir, encoding: "utf8" });
   // Yesterday, in one sandbox: page A, its history in a folder that is gone today.
   run(a, "--html", join(dir, "yesterday.html"), "--history", join(dir, "sandbox-1"));
-  // Today, in a new sandbox: another page on another site, with yesterday's report given back.
+  // Today, in a new sandbox: another page of the site, with yesterday's report given back.
   const out = run(b, "--html", join(dir, "today.html"), "--json", join(dir, "today.json"), "--history", join(dir, "sandbox-2"), "--history-from", join(dir, "yesterday.html"));
   assert.match(out, /history {3}from 1 file: 1 run added, 0 already here/);
-  assert.match(out, /history {3}2 runs of 2 pages on 2 sites carried in the report/);
+  assert.match(out, /history {3}2 runs of 2 pages of this site/);
   const html = readFileSync(join(dir, "today.html"), "utf8");
-  assert.ok(html.includes('id="all-audits"'), "the table of every audit");
-  assert.ok(html.includes("example.org") && html.includes("another.example/pricing"), "both addresses, one row each");
+  assert.ok(html.includes('id="all-audits"'), "the table of the site's pages");
+  assert.ok(html.includes("example.org") && html.includes("www.example.org/pricing"), "both addresses, one row each");
   assert.ok(html.includes('<script type="application/json" id="ai-search-audit-history">'), "the report carries its history");
   // Giving the same report twice adds nothing twice.
   const again = run(b, "--html", join(dir, "today2.html"), "--history", join(dir, "sandbox-2"), "--history-from", join(dir, "yesterday.html"), "--history-from", join(dir, "today.html"));
   assert.match(again, /2 runs added|0 runs added|1 run added/);
-  assert.match(again, /2 runs of 2 pages on 2 sites/);
+  assert.match(again, /2 runs of 2 pages of this site/);
+  // Another site's audit on the same machine: nothing of the first site in its report.
+  other.fetch.finalUrl = "https://another.example/pricing";
+  writeFileSync(b, JSON.stringify(other));
+  run(b, "--html", join(dir, "other.html"), "--history", join(dir, "sandbox-2"));
+  assert.ok(!readFileSync(join(dir, "other.html"), "utf8").includes("www.example.org/pricing"));
 });
 
 test("the old default in the working directory is copied in, and the skill's own folder is never the history", async () => {

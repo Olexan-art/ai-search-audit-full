@@ -51,7 +51,7 @@ test("the cap: at most 50 pages, the rest listed as left out, and evaluated / to
   assert.equal(m.leftOut.count, 7);
   assert.deepEqual(m.leftOut.byReason, { cap: 7 });
   assert.deepEqual(m.leftOut.items.map((x) => x.url), urls.slice(SITE_PAGE_CAP));
-  assert.deepEqual(order, urls.slice(0, SITE_PAGE_CAP), "pages are read in list order, one at a time");
+  assert.deepEqual(order, urls.slice(0, SITE_PAGE_CAP), "pages are handed over in list order");
 });
 
 test("a lower --max is a cap too, and pages closed by robots.txt are left out with the reason", async () => {
@@ -65,25 +65,27 @@ test("a lower --max is a cap too, and pages closed by robots.txt are left out wi
   assert.equal(m.leftOut.items.find((x) => x.reason === "robots_disallowed").rule, "Disallow: /secret");
 });
 
-test("pages are never read in parallel: one page fetch at a time", async () => {
-  const urls = ["https://example.org/a", "https://example.org/b", "https://example.org/c"];
+for (const [parallel, robotsText, want] of [[1, "", 1], [3, "", 3], [3, "User-agent: *\nCrawl-delay: 0\n", 1]]) test(`page fetches at once: ${want} with --parallel ${parallel}${robotsText ? " and a Crawl-delay" : ""}`, async () => {
+  const urls = ["a", "b", "c", "d", "e", "f"].map((x) => `https://example.org/${x}`);
   let inFlight = 0;
   let most = 0;
   const original = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
-    const isPage = urls.includes(String(url)) && (init.method || "GET") === "GET" && String(init.headers?.Accept || "").startsWith("text/html");
+    const isPage = urls.includes(String(url)) && String(init.headers?.Accept || "").includes("xhtml");
     if (isPage) most = Math.max(most, ++inFlight);
-    await new Promise((r) => setTimeout(r, 5));
+    await new Promise((r) => setTimeout(r, isPage ? 60 : 5));
     if (isPage) inFlight--;
     return new Response(urls.includes(String(url)) ? html(String(url)) : "nf", { status: urls.includes(String(url)) ? 200 : 404, headers: { "content-type": "text/html" } });
   };
   try {
-    const m = await readSite({ list: urls, source: { kind: "urls", input: "t" }, ...fast });
-    assert.equal(m.evaluated, 3);
+    const m = await readSite({ list: urls, source: { kind: "urls", input: "t" }, ...fast, parallel, fetchRobotsFor: async () => ({ status: "ok", text: robotsText }) });
+    assert.equal(m.evaluated, 6);
+    assert.deepEqual(m.pages.map((p) => p.url), urls);
+    assert.equal(m.politeness.sequential, want === 1);
   } finally {
     globalThis.fetch = original;
   }
-  assert.equal(most, 1);
+  assert.equal(most, want);
 });
 
 test("a sitemap as the source: same-host URLs, an index followed into at most 5 children, the rest counted", async () => {

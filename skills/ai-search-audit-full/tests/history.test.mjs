@@ -120,18 +120,23 @@ test("a passage changed in place shows where its text changed", async () => {
 });
 
 test("2.110: one row per address (case, trailing slash and fragment fold together), the pack capped and saying so", async () => {
-  const { urlKey, historyPack, historyIndex, packFromHtml, packScript, PACK_CAP } = await import("../scripts/lib/history.mjs");
+  const { urlKey, historyPack, historyIndex, packFromHtml, packScript, PACK_RUNS_THIS_PAGE, siteKey } = await import("../scripts/lib/history.mjs");
   assert.equal(urlKey("https://WWW.Example.org/uk/page/#top"), urlKey("https://www.example.org/uk/page"));
   assert.notEqual(urlKey("https://example.org/a?x=1"), urlKey("https://example.org/a"));
   const dir = tmp();
   const { x } = await exportOf(v1, "2026-10-16T08:00:00.000Z");
-  for (let i = 0; i < PACK_CAP + 5; i++) saveSnapshot(dir, { ...x, createdAt: new Date(Date.UTC(2026, 0, 1) + i * 60000).toISOString() });
-  const pack = historyPack(dir);
-  assert.equal(pack.runs.length, PACK_CAP);
-  assert.equal(pack.dropped, 5);
-  assert.ok(pack.runs[0].state.passages.every((p) => typeof p.text === "string"), "the newest run of a page keeps its passages' text");
-  assert.ok(pack.runs[1].state.passages.every((p) => p.text === undefined), "older runs keep only what the timeline needs");
-  const ix = historyIndex(null, x, pack);
+  const runs = PACK_RUNS_THIS_PAGE + 5;
+  for (let i = 0; i < runs; i++) saveSnapshot(dir, { ...x, createdAt: new Date(Date.UTC(2026, 0, 1) + i * 60000).toISOString() });
+  const pack = historyPack(dir, null, { sites: [siteKey(x.page.url)] });
+  // With no current page every page is "another" one; with it, up to PACK_RUNS_THIS_PAGE of its runs.
+  const own = historyPack(dir, { ...x, createdAt: new Date(Date.UTC(2026, 0, 1)).toISOString() });
+  assert.equal(own.runs.length, PACK_RUNS_THIS_PAGE);
+  assert.equal(own.dropped, 5);
+  assert.ok(own.runs[0].state.passages.every((p) => typeof p.text === "string"), "the newest run of the page keeps its passages' text");
+  assert.equal(own.runs[1].state, undefined, "older runs keep only what the timeline needs");
+  assert.equal(own.runs[1].counts.total, x.counts.total);
+  assert.equal(pack.runs.length + pack.dropped, runs);
+  const ix = historyIndex(dir, x, { pack: own });
   assert.equal(ix.pages.length, 1);
   assert.equal(ix.dropped, 5);
   const evil = { ...pack, runs: [{ ...pack.runs[0], page: { ...pack.runs[0].page, title: "</script><script>alert(1)</script>" } }] };

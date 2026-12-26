@@ -10,9 +10,9 @@
 // One page:
 //   node scripts/read.mjs <url> [--out reading.json] [--render] [--save-html page.html]
 //   node scripts/read.mjs <url> --html saved.html [--final-url <url>] [--robots saved-robots.txt] [--network] [--saved-at <ISO>]
-// Several pages of a site (at most 50, one at a time, robots.txt respected):
-//   node scripts/read.mjs --urls urls.txt [--out-dir readings] [--max 50] [--delay 1000] [--render]
-//   node scripts/read.mjs --sitemap https://example.com/sitemap.xml [--out-dir readings] [--max 50] [--delay 1000]
+// Several pages of a site (at most 50, up to 3 side by side, one at a time under a Crawl-delay, robots.txt respected):
+//   node scripts/read.mjs --urls urls.txt [--out-dir readings] [--max 50] [--delay 500] [--parallel 3] [--render]
+//   node scripts/read.mjs --sitemap https://example.com/sitemap.xml [--out-dir readings] [--max 50] [--delay 500] [--parallel 3]
 // A refusal still writes its reading, with ok:false and the code, and exits with code 2 (one page).
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -24,18 +24,18 @@ import { join } from "node:path";
 import { readAudit } from "./lib/reading.mjs";
 import { findBrowser } from "./vendor/vectorscope/render.mjs";
 import { isRefusalCode, refusalReason } from "./vendor/vectorscope/refusal.mjs";
-import { CRAWLER_TOKEN, parseUrlList, readSite, sitemapUrls, SITE_DELAY_MS, SITE_PAGE_CAP } from "./lib/site.mjs";
+import { CRAWLER_TOKEN, parseUrlList, readSite, sitemapUrls, SITE_DELAY_MS, SITE_PAGE_CAP, SITE_PARALLEL } from "./lib/site.mjs";
 import { judgeRequestedUrl } from "./vendor/vectorscope/guards.mjs";
 
 const USAGE = [
   "Usage: node dist/read.mjs <url> [--out reading.json] [--render] [--save-html page.html]",
   "       node dist/read.mjs <url> --html saved.html [--final-url <url>] [--robots saved-robots.txt] [--network] [--saved-at <ISO>]",
-  `       node dist/read.mjs --urls urls.txt | --sitemap <url> [--out-dir readings] [--max ${SITE_PAGE_CAP}] [--delay ${SITE_DELAY_MS}] [--render]`,
+  `       node dist/read.mjs --urls urls.txt | --sitemap <url> [--out-dir readings] [--max ${SITE_PAGE_CAP}] [--delay ${SITE_DELAY_MS}] [--parallel ${SITE_PARALLEL}] [--render]`,
 ].join("\n");
 
 function parseArgs(argv) {
-  const out = { urls: [], out: "reading.json", html: null, finalUrl: null, robots: null, render: false, saveHtml: null, network: false, savedAt: null, urlList: null, sitemap: null, outDir: "readings", max: SITE_PAGE_CAP, delay: SITE_DELAY_MS };
-  const takes = { "--out": "out", "--html": "html", "--final-url": "finalUrl", "--robots": "robots", "--save-html": "saveHtml", "--saved-at": "savedAt", "--urls": "urlList", "--sitemap": "sitemap", "--out-dir": "outDir", "--max": "max", "--delay": "delay" };
+  const out = { urls: [], out: "reading.json", html: null, finalUrl: null, robots: null, render: false, saveHtml: null, network: false, savedAt: null, urlList: null, sitemap: null, outDir: "readings", max: SITE_PAGE_CAP, delay: SITE_DELAY_MS, parallel: SITE_PARALLEL };
+  const takes = { "--out": "out", "--html": "html", "--final-url": "finalUrl", "--robots": "robots", "--save-html": "saveHtml", "--saved-at": "savedAt", "--urls": "urlList", "--sitemap": "sitemap", "--out-dir": "outDir", "--max": "max", "--delay": "delay", "--parallel": "parallel" };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (takes[arg]) {
@@ -133,7 +133,12 @@ if (!Number.isInteger(max) || max < 1) {
   process.exit(1);
 }
 if (!Number.isFinite(delay) || delay < 500) {
-  console.error("--delay is in milliseconds and must be at least 500: the pages are read politely, one at a time.");
+  console.error("--delay is in milliseconds and must be at least 500: the pages are read politely.");
+  process.exit(1);
+}
+const parallel = Number(args.parallel);
+if (!Number.isInteger(parallel) || parallel < 1 || parallel > SITE_PARALLEL) {
+  console.error(`--parallel must be a whole number from 1 (one page at a time) to ${SITE_PARALLEL}`);
   process.exit(1);
 }
 if (max > SITE_PAGE_CAP) console.log(`cap       --max ${max} is over the cap; ${SITE_PAGE_CAP} pages at most`);
@@ -142,7 +147,8 @@ let list;
 let source;
 if (args.urlList) {
   list = parseUrlList(readFileSync(args.urlList, "utf8"));
-  source = { kind: "urls", input: args.urlList, listed: list.length };
+  // The file's own name stays out: the site report shows where the list came from.
+  source = { kind: "urls", input: null, listed: list.length };
 } else {
   const v = judgeRequestedUrl(args.sitemap);
   if (!v.ok) {
@@ -159,13 +165,14 @@ if (args.urlList) {
 }
 mkdirSync(args.outDir, { recursive: true });
 const cap = Math.min(max, SITE_PAGE_CAP);
-console.log(`pages     ${list.length} listed · cap ${cap} · one at a time, ${delay} ms apart · robots.txt respected for ${CRAWLER_TOKEN}`);
+console.log(`pages     ${list.length} listed · cap ${cap} · ${parallel === 1 ? "one at a time" : `up to ${parallel} at once`}, ${delay} ms apart or more · robots.txt respected for ${CRAWLER_TOKEN}`);
 const draftPages = [];
 const manifest = await readSite({
   list,
   source,
   max: cap,
   delayMs: delay,
+  parallel,
   render: args.render,
   onPage: (reading, slug) => {
     writeFileSync(join(args.outDir, `${slug}.json`), JSON.stringify(reading, null, 2));

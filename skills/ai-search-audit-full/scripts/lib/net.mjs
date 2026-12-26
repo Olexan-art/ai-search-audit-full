@@ -35,6 +35,16 @@ export async function guardedFetch(startUrl, opts = {}) {
 // already sent before 2.115: a burst is what trips 429s
 // and rate limits, and those would change the findings.
 export const HOST_CONCURRENCY = 5;
+// ── and slower when the host asks (2.116) ───────────────────────────────────
+// A 429, or a 503 with Retry-After, is a request to slow down. From then on the host gets one request
+// at a time, nothing before its Retry-After has passed (COOL_DOWN_MS when it names none), and the refused request
+// is repeated only when the host said when to come back, or when it is a page the audit cannot do
+// without (retry: true). A host that asks for more than RETRY_AFTER_MAX_MS, or refuses LIMIT_STRIKES
+// times running, is asked nothing more in this run: what was left is reported as not verified.
+export const RETRY_AFTER_MAX_MS = 30_000;
+export const COOL_DOWN_MS = 1_000;
+export const LIMIT_RETRIES = 2;
+export const LIMIT_STRIKES = 5;
 const hosts = new Map();
 const hostOf = (url) => {
   try {
@@ -43,19 +53,64 @@ const hostOf = (url) => {
     return "";
   }
 };
-async function politeFetch(startUrl, opts) {
-  const host = hostOf(startUrl);
+const slotOf = (host) => {
   let slot = hosts.get(host);
-  if (!slot) hosts.set(host, (slot = { busy: 0, queue: [] }));
+  if (!slot) hosts.set(host, (slot = { busy: 0, queue: [], limit: HOST_CONCURRENCY, notBefore: 0, strikes: 0, closed: false, refusals: 0 }));
+  return slot;
+};
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Retry-After in milliseconds: seconds or an HTTP date; null when absent or unreadable. */
+export function retryAfterMs(value, now = Date.now()) {
+  const v = String(value ?? "").trim();
+  if (!v) return null;
+  if (/^\d+$/.test(v)) return Number(v) * 1000;
+  const at = Date.parse(v);
+  return Number.isNaN(at) ? null : Math.max(0, at - now);
+}
+/** What a host asked for in this run: { limited, closed, refusals }. */
+export function hostState(url) {
+  const slot = hosts.get(hostOf(url));
+  return { limited: Boolean(slot && slot.limit < HOST_CONCURRENCY), closed: Boolean(slot?.closed), refusals: slot?.refusals ?? 0 };
+}
+/** Forget what every host asked for (a new run, or a test). */
+export function resetHosts() {
+  for (const [host, slot] of hosts) if (!slot.busy && !slot.queue.length) hosts.delete(host);
+}
+
+/** Take a host's rate limit in; true when the request may be repeated. */
+function slowDown(slot, r, attempt, retry) {
+  const asked = retryAfterMs(r.headers?.retryAfter);
+  if (!r.ok || !(r.status === 429 || (r.status === 503 && asked !== null))) {
+    if (r.ok) slot.strikes = 0;
+    return false;
+  }
+  slot.limit = 1;
+  slot.refusals += 1;
+  slot.strikes += 1;
+  if ((asked ?? 0) > RETRY_AFTER_MAX_MS || slot.strikes >= LIMIT_STRIKES) slot.closed = true;
+  slot.notBefore = Math.max(slot.notBefore, Date.now() + (asked ?? COOL_DOWN_MS * 2 ** attempt));
+  return !slot.closed && attempt < LIMIT_RETRIES && (asked !== null || retry);
+}
+
+async function politeFetch(startUrl, opts) {
+  const slot = slotOf(hostOf(startUrl));
   // A finished request hands its slot straight to the next in line, so no newcomer slips in between.
-  if (slot.busy >= HOST_CONCURRENCY) await new Promise((resolve) => slot.queue.push(resolve));
+  if (slot.busy >= slot.limit) await new Promise((resolve) => slot.queue.push(resolve));
   else slot.busy++;
   try {
-    return await rawFetch(startUrl, opts);
+    for (let attempt = 0; ; attempt++) {
+      if (slot.closed) return { ok: false, reason: "unreachable", limited: true, url: String(startUrl), chain: [] };
+      while (slot.notBefore > Date.now()) await sleep(slot.notBefore - Date.now());
+      const r = await rawFetch(startUrl, opts);
+      if (!slowDown(slot, r, attempt, opts.retry)) return r;
+    }
   } finally {
-    const next = slot.queue.shift();
-    if (next) next();
-    else if (--slot.busy === 0) hosts.delete(host);
+    slot.busy--;
+    while (slot.queue.length && slot.busy < slot.limit) {
+      slot.busy++;
+      slot.queue.shift()();
+    }
   }
 }
 
@@ -155,6 +210,7 @@ function headersOf(response) {
     xFrameOptions: response.headers.get("x-frame-options"),
     contentEncoding: response.headers.get("content-encoding"),
     cacheControl: response.headers.get("cache-control"),
+    retryAfter: response.headers.get("retry-after"),
   };
 }
 

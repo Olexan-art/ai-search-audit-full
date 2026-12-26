@@ -12,9 +12,13 @@
 //     the working directory and never inside the skill's folder, which an update replaces.
 //   - The old default, ./.ai-search-audit/history in the working directory, is read and copied in,
 //     so updating does not lose it.
-//   - Every report carries every run it knew, compactly, in a JSON block of its own. A sandbox that
-//     forgets its disk between chats (claude.ai, Cowork) gets its history back from an earlier report
-//     passed with --history-from, whichever page or site that report was about.
+//   - Every report carries the runs of its own site, compactly, in a JSON block of its own. A sandbox
+//     that forgets its disk between chats (claude.ai, Cowork) gets that site's history back from an
+//     earlier report passed with --history-from.
+//
+// 2.116: a report is made to be sent to people, so it holds the history of the site it is about and of
+// no other (siteKey below), and it never names the history folder. The runs of every site are only
+// listed in the terminal (audit.mjs --list-history). The block is bounded in runs and in bytes.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -29,8 +33,15 @@ export const HISTORY_ENV = "AI_SEARCH_AUDIT_HISTORY";
 /** The JSON block a report carries its history in, and the shape of it. */
 export const PACK_ID = "ai-search-audit-history";
 export const PACK_SCHEMA = "getlooploop/ai-search-audit-history@1";
-/** A report carries at most this many runs, newest first kept; the rest are counted, and the report says so. */
+/** A report carries at most this many runs of its site; the rest are counted, and the report says so. */
 export const PACK_CAP = 300;
+/** Runs carried per page: the page the report is about, and every other page of the site. */
+export const PACK_RUNS_THIS_PAGE = 60;
+export const PACK_RUNS_OTHER_PAGE = 12;
+/** The block's size: past it, other pages keep their counts and findings only, then their older runs are left out. */
+export const PACK_BYTES = 120_000;
+/** The report's list of the site's pages shows this many; the rest are counted. */
+export const INDEX_CAP = 30;
 /** The timeline shows at most this many runs, newest last; older ones are counted, not drawn. */
 export const TIMELINE_CAP = 20;
 /** Passages added or lost are listed up to this many each; the counts are complete. */
@@ -51,10 +62,35 @@ export function changedAt(before, after) {
 const fold = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 const hash = (s) => createHash("sha256").update(fold(s).toLowerCase()).digest("hex").slice(0, 16);
 
+/**
+ * Which site an address belongs to: the host in lower case without a leading "www." or a trailing
+ * dot, and the port when it is not the scheme's own. Compared whole, never by its end or its
+ * beginning: a subdomain (staging.example.org), another port on the same machine and a look-alike
+ * (example.org.evil.test, myexample.org) are other sites. null for anything that is not a web address.
+ */
+export function siteKey(url) {
+  try {
+    const u = new URL(url);
+    if (!/^https?:$/.test(u.protocol) || !u.hostname) return null;
+    const host = u.hostname.toLowerCase().replace(/\.+$/, "").replace(/^www\./, "");
+    return `${host}${u.port ? `:${u.port}` : ""}`;
+  } catch {
+    return null;
+  }
+}
+
+/** One page of a site, whatever the scheme, "www." or a trailing slash. */
+export function pageKey(url) {
+  const site = siteKey(url);
+  if (!site) return null;
+  const u = new URL(url);
+  return `${site}${u.pathname.length > 1 ? u.pathname.replace(/\/+$/, "") : ""}${u.search}`;
+}
+
 /** The folder of one page's snapshots: host, then the path (and query) as a slug. */
 export function pageHistoryDir(dir, url) {
   const u = new URL(url);
-  const host = u.hostname.toLowerCase().replace(/[^a-z0-9.-]/g, "-");
+  const host = pageHistoryHost(url);
   const path = `${u.pathname}${u.search}`
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -62,6 +98,8 @@ export function pageHistoryDir(dir, url) {
     .slice(0, 120);
   return join(dir, host, path || "root");
 }
+
+const pageHistoryHost = (url) => new URL(url).hostname.toLowerCase().replace(/[^a-z0-9.-]/g, "-");
 
 /** A snapshot's file name from an ISO date. */
 export const snapshotName = (iso) => `${new Date(iso).toISOString().replace(/:/g, "-")}.json`;
@@ -94,7 +132,12 @@ export function saveSnapshot(dir, exp) {
   const folder = pageHistoryDir(dir, exp.page.url);
   mkdirSync(folder, { recursive: true });
   const file = join(folder, snapshotName(exp.createdAt));
-  writeFileSync(file, JSON.stringify(exp, null, 2));
+  // Compact JSON: a snapshot is read by the script, and the indentation was a third of its size.
+  writeFileSync(file, JSON.stringify(exp));
+  // What this run already read of the site stays read: a 50-page audit would otherwise open it 50 times.
+  const site = siteKey(exp.page.url);
+  const key = siteCacheKey(dir, site);
+  if (siteCache.has(key)) siteCache.set(key, withRun(siteCache.get(key), exp));
   return file;
 }
 
@@ -102,11 +145,14 @@ export function saveSnapshot(dir, exp) {
 export function loadSnapshots(dir, url) {
   const folder = pageHistoryDir(dir, url);
   if (!existsSync(folder)) return { folder, runs: [], unreadable: [] };
+  // A folder name drops the port and the punctuation, so two addresses can share one: only this page's runs count.
+  const page = pageKey(url);
   const runs = [];
   const unreadable = [];
   for (const name of readdirSync(folder).filter((n) => n.endsWith(".json")).sort()) {
     try {
       const x = JSON.parse(readFileSync(join(folder, name), "utf8"));
+      if (x.page?.url && pageKey(x.page.url) !== page) continue;
       if (x.schema !== EXPORT_SCHEMA || x.refused) {
         if (x.refused) runs.push({ file: name, createdAt: x.createdAt || isoOfName(name), export: x });
         else unreadable.push(name);
@@ -134,18 +180,20 @@ function row(run, current) {
  * it was saved.
  */
 export function history(dir, current) {
-  const { folder, runs, unreadable } = loadSnapshots(dir, current.page.url);
+  const page = pageKey(current.page.url);
+  const runs = loadSiteSnapshots(dir, siteKey(current.page.url)).filter((r) => pageKey(r.url) === page);
   const others = runs.filter((r) => r.createdAt !== current.createdAt);
-  const all = [...others, { file: null, createdAt: current.createdAt, export: current }].sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
+  const all = [...others, { createdAt: current.createdAt, export: current }].sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
   const shown = all.slice(-TIMELINE_CAP);
-  const prev = [...others].reverse().find((r) => r.createdAt < current.createdAt && !r.export.refused) || null;
+  // The newest run that still has its findings; runs an earlier report carried as counts only come after.
+  const before = [...others].reverse().filter((r) => r.createdAt < current.createdAt && !r.export.refused);
+  const prev = before.find((r) => Array.isArray(r.export.findings)) || before[0] || null;
+  // The folder stays out: this object goes into the report and the export.
   return {
-    folder,
     runs: shown.map((r) => row(r, r.export === current)),
     older: all.length - shown.length,
     total: all.length,
-    unreadable,
-    previous: prev ? { createdAt: prev.createdAt, file: prev.file } : null,
+    previous: prev ? { createdAt: prev.createdAt } : null,
     drift: prev ? drift(prev.export, current) : null,
     later: all.some((r) => r.createdAt > current.createdAt),
   };
@@ -162,9 +210,10 @@ const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 export function drift(before, after) {
   const a = before.state;
   const b = after.state;
-  const out = { since: before.createdAt, comparable: Boolean(a && b), fields: [], bots: [], hreflang: { added: [], removed: [] }, passages: null, findings: compareFindings(before, after), notCompared: [] };
+  const out = { since: before.createdAt, comparable: Boolean(a && b), fields: [], bots: [], hreflang: { added: [], removed: [] }, passages: null, findings: Array.isArray(before.findings) ? compareFindings(before, after) : { fixed: [], new: [], unchanged: [], counts: null }, notCompared: [] };
   if (!a || !b) {
     out.notCompared = ["title", "description", "canonical", "h1", "wordCount", "schemaTypes", "robots", "hreflang", "passages"];
+    if (!out.findings.counts) out.notCompared.push("findings");
     return out;
   }
   for (const k of ["title", "description", "canonical", "h1", "wordCount", "schemaTypes"]) if (!same(a[k], b[k])) out.fields.push({ field: k, before: a[k], after: b[k] });
@@ -238,30 +287,68 @@ export function urlKey(url) {
   }
 }
 
-/** Every snapshot under a history folder, any page and any site: [{ url, createdAt, export }]. */
-export function loadAllSnapshots(dir) {
-  const out = [];
+/** Every snapshot in one host's folder that `keep` accepts by its address. */
+function snapshotsIn(dir, hostName, keep) {
+  const runs = [];
   let unreadable = 0;
-  if (!dir || !existsSync(dir)) return { runs: out, unreadable };
-  for (const host of readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory())) {
-    for (const page of readdirSync(join(dir, host.name), { withFileTypes: true }).filter((e) => e.isDirectory())) {
-      const folder = join(dir, host.name, page.name);
-      for (const name of readdirSync(folder).filter((n) => n.endsWith(".json"))) {
-        try {
-          const x = JSON.parse(readFileSync(join(folder, name), "utf8"));
-          if (x.schema !== EXPORT_SCHEMA || !x.page?.url) {
-            unreadable += 1;
-            continue;
-          }
-          out.push({ url: x.page.url, createdAt: x.createdAt || isoOfName(name), export: x });
-        } catch {
+  for (const page of readdirSync(join(dir, hostName), { withFileTypes: true }).filter((e) => e.isDirectory())) {
+    const folder = join(dir, hostName, page.name);
+    for (const name of readdirSync(folder).filter((n) => n.endsWith(".json"))) {
+      try {
+        const x = JSON.parse(readFileSync(join(folder, name), "utf8"));
+        if (x.schema !== EXPORT_SCHEMA || !x.page?.url) {
           unreadable += 1;
+          continue;
         }
+        if (keep(x.page.url)) runs.push({ url: x.page.url, createdAt: x.createdAt || isoOfName(name), export: compactRun(x, { full: true }) });
+      } catch {
+        unreadable += 1;
       }
     }
   }
-  out.sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
-  return { runs: out, unreadable };
+  return { runs, unreadable };
+}
+const byDate = (a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0);
+
+/** Every snapshot under a history folder, any page and any site: for this machine's terminal only, never for a report. */
+export function loadAllSnapshots(dir) {
+  const out = { runs: [], unreadable: 0 };
+  if (!dir || !existsSync(dir)) return out;
+  for (const host of readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory())) {
+    const got = snapshotsIn(dir, host.name, () => true);
+    out.runs.push(...got.runs);
+    out.unreadable += got.unreadable;
+  }
+  out.runs.sort(byDate);
+  return out;
+}
+
+const siteCache = new Map();
+const siteCacheKey = (dir, site) => JSON.stringify([resolve(dir), site]);
+/** A list of runs with one export put in its place, instead of an earlier copy of the same run. */
+function withRun(runs, exp) {
+  const k = pageKey(exp.page.url);
+  return [...runs.filter((r) => !(r.createdAt === exp.createdAt && pageKey(r.url) === k)), { url: exp.page.url, createdAt: exp.createdAt, export: compactRun(exp, { full: true }) }].sort(byDate);
+}
+/** The snapshots of one site, oldest first. Only that host's folders are opened, once until a run is saved. */
+export function loadSiteSnapshots(dir, site) {
+  if (!dir || !site || !existsSync(dir)) return [];
+  const key = siteCacheKey(dir, site);
+  if (siteCache.has(key)) return siteCache.get(key);
+  // Folder names carry no port; the address inside each snapshot decides.
+  const host = pageHistoryHost(`http://${site}/`);
+  const runs = [];
+  for (const name of [host, `www.${host}`, `${host}.`, `www.${host}.`]) {
+    if (existsSync(join(dir, name))) runs.push(...snapshotsIn(dir, name, (url) => siteKey(url) === site).runs);
+  }
+  // Windows drops a trailing dot from a folder name, so the same folder can be opened twice.
+  const seen = new Set();
+  const unique = runs.filter((r) => {
+    const k = `${r.createdAt} ${r.url}`;
+    return seen.has(k) ? false : seen.add(k);
+  }).sort(byDate);
+  siteCache.set(key, unique);
+  return unique;
 }
 
 /**
@@ -279,34 +366,70 @@ export function compactRun(x, { full = false } = {}) {
   };
   if (x.refused) return { ...base, refused: true, reasonCode: x.reasonCode || null };
   const counts = x.counts ? { total: x.counts.total ?? 0, blocking: x.counts.blocking ?? 0, high: x.counts.high ?? 0, medium: x.counts.medium ?? 0, low: x.counts.low ?? 0 } : null;
-  const findings = (x.findings || []).map((f) => (full ? { id: f.id || f.code, code: f.code, severity: f.severity, label: f.label ?? null, where: f.where ?? null } : { id: f.id || f.code, code: f.code, severity: f.severity }));
+  // A run an earlier report carried as counts only has no findings, which is not the same as none found.
+  const findings = !x.findings ? null : x.findings.map((f) => (full ? { id: f.id || f.code, code: f.code, severity: f.severity, label: f.label ?? null, where: f.where ?? null } : { id: f.id || f.code, code: f.code, severity: f.severity }));
   let state = null;
   if (x.state) {
     const { passages, ...rest } = x.state;
     state = full ? x.state : { ...rest, passages: (passages || []).map(({ text, ...p }) => p) };
   }
-  return { ...base, counts, findings, state };
+  return { ...base, counts, ...(findings ? { findings } : {}), state };
 }
 
+/** A run whose counts are all the timeline needs. */
+const countsOnly = ({ findings, state, ...x }) => x;
+
+/** The runs of a page's site, the current one included. */
+function siteRuns(dir, current, site) {
+  const runs = loadSiteSnapshots(dir, site);
+  return current && siteKey(current.page?.url) === site ? withRun(runs, current) : runs;
+}
+const newestFirst = (a, b) => -byDate(a, b);
+
 /**
- * The history a report carries: every run the folder holds (and the current one), newest kept
- * first up to PACK_CAP, the newest run of each page in full. `dropped` counts what did not fit.
+ * The history a report carries: the runs of the site it is about, and of no other. `current` is the
+ * page's export; a site report gives `sites` instead (the siteKey of each page it holds). Neither:
+ * an empty pack. The page itself comes first: its newest run in full (the next run's drift needs
+ * it), older ones as counts. Then the other pages: the newest run of each with its findings and,
+ * while the block stays under PACK_BYTES, what the drift compares; older ones as counts. When even
+ * the findings do not fit, a page keeps its counts.
+ * `dropped` counts the runs that did not fit.
  */
-export function historyPack(dir, current = null) {
-  const { runs } = loadAllSnapshots(dir);
-  const all = current && !runs.some((r) => urlKey(r.url) === urlKey(current.page.url) && r.createdAt === current.createdAt) ? [...runs, { url: current.page.url, createdAt: current.createdAt, export: current }] : runs;
-  const newest = new Map();
-  for (const r of all) {
-    const k = urlKey(r.url);
-    if (!newest.has(k) || newest.get(k).createdAt < r.createdAt) newest.set(k, r);
+export function historyPack(dir, current = null, { sites = null, bytes = PACK_BYTES } = {}) {
+  const wanted = [...new Set(sites || [siteKey(current?.page?.url)])].filter(Boolean);
+  const all = wanted.flatMap((site) => siteRuns(dir, current, site));
+  const currentKey = current ? pageKey(current.page?.url) : null;
+  const pages = new Map();
+  for (const r of [...all].sort(newestFirst)) {
+    const k = pageKey(r.url);
+    if (!pages.has(k)) pages.set(k, []);
+    pages.get(k).push(r);
   }
-  const ordered = [...all].sort((a, b) => (a.createdAt > b.createdAt ? -1 : a.createdAt < b.createdAt ? 1 : 0));
-  const kept = ordered.slice(0, PACK_CAP);
-  return {
-    schema: PACK_SCHEMA,
-    runs: kept.map((r) => compactRun(r.export, { full: newest.get(urlKey(r.url)) === r })),
-    dropped: ordered.length - kept.length,
+  const runs = [];
+  let size = 0;
+  const add = (x, always = false) => {
+    const n = Buffer.byteLength(JSON.stringify(x));
+    if (runs.length >= PACK_CAP || (!always && size + n > bytes)) return false;
+    runs.push(x);
+    size += n;
+    return true;
   };
+  const own = pages.get(currentKey) || [];
+  const others = [...pages].filter(([k]) => k !== currentKey).map(([, list]) => list);
+  // Every other page gets its counts for certain, so the room for them is kept from the start.
+  const sizeOf = (x) => Buffer.byteLength(JSON.stringify(x));
+  let reserve = others.reduce((n, list) => n + sizeOf(countsOnly(list[0].export)), 0);
+  if (own.length) add(own[0].export, true);
+  for (const r of own.slice(1, PACK_RUNS_THIS_PAGE)) if (size + reserve < bytes) add(countsOnly(r.export));
+  for (const list of others) {
+    const { state, ...rest } = list[0].export;
+    const least = countsOnly(list[0].export);
+    reserve -= sizeOf(least);
+    const best = [compactRun(list[0].export), { ...rest, state: null }].find((x) => size + sizeOf(x) + reserve <= bytes);
+    add(best || least, true);
+  }
+  for (const list of others) for (const r of list.slice(1, PACK_RUNS_OTHER_PAGE)) add(countsOnly(r.export));
+  return { schema: PACK_SCHEMA, runs, dropped: all.length - runs.length };
 }
 
 /** The JSON block for a report; `<` is escaped so no page text can close the script element. */
@@ -391,19 +514,20 @@ export function importHistory(dir, paths) {
 }
 
 /**
- * Every page in the history, grouped by URL: how many runs, the first and the last, the last run's
- * counts, and the totals in order for a small trend. The current page first, then by last run.
+ * The pages of one site in the history, grouped by URL: how many runs, the first and the last, the
+ * last run's counts, and the totals in order for a small trend. The current page first, then by last
+ * run; at most INDEX_CAP rows, `more` counts the rest. `runs` lists every site for the terminal only.
  */
-export function historyIndex(dir, current = null, pack = null) {
-  const runs = pack ? pack.runs.map((x) => ({ url: x.page.url, createdAt: x.createdAt, export: x })) : loadAllSnapshots(dir).runs;
+export function historyIndex(dir, current = null, { pack = null, all = false, cap = INDEX_CAP } = {}) {
+  const runs = all ? loadAllSnapshots(dir).runs : siteRuns(dir, current, siteKey(current?.page?.url));
   const groups = new Map();
   for (const r of runs) {
-    const k = urlKey(r.url);
+    const k = pageKey(r.url) || urlKey(r.url);
     const g = groups.get(k) ?? { key: k, url: r.url, runs: [] };
     g.runs.push(r);
     groups.set(k, g);
   }
-  const currentKey = current ? urlKey(current.page.url) : null;
+  const currentKey = current ? pageKey(current.page.url) : null;
   const list = [...groups.values()].map((g) => {
     g.runs.sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
     const last = g.runs[g.runs.length - 1];
@@ -426,5 +550,5 @@ export function historyIndex(dir, current = null, pack = null) {
     };
   });
   list.sort((a, b) => (a.current !== b.current ? (a.current ? -1 : 1) : a.last < b.last ? 1 : a.last > b.last ? -1 : 0));
-  return { pages: list, sites: new Set(list.map((p) => p.host)).size, runs: runs.length, dropped: pack?.dropped ?? 0 };
+  return { pages: list.slice(0, cap), total: list.length, more: Math.max(0, list.length - cap), sites: new Set(list.map((p) => siteKey(p.url) || p.host)).size, runs: runs.length, dropped: pack?.dropped ?? 0 };
 }
