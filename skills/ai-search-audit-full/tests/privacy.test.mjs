@@ -132,6 +132,7 @@ test("local paths are taken out in every spelling, and a page's own words are le
     assert.match(got, /^see ~.* end$/);
   }
   for (const s of ["https://example.org/home/jkowalski", "/home/jkowalski2/x", "Jan Kowalski wrote C:\\Users", "/homes"]) assert.equal(scrubLocal(s, p), s);
+  for (const s of ["C:\\Users\\Jan Kow…", "C:\\Users\\Jan Kowalsk…", "C:/Users/J…", "/home/jkow…"]) assert.equal(scrubLocal(`see ${s} end`, p), "see ~… end", s);
   assert.equal(pathPattern("/root"), null);
   assert.equal(scrubLocal("https://me:pass@example.org/x", []), "https://example.org/x");
 });

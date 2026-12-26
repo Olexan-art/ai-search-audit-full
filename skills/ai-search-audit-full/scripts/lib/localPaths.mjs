@@ -22,8 +22,13 @@ export function pathPattern(dir) {
     const last = parts[parts.length - 1].replace(/[ .]/g, "");
     seg[seg.length - 1] = `(?:${seg[seg.length - 1]}|${quoteRe(last.slice(0, 6))}(?:~|%7e)\\d)`;
   }
+  // A label is clipped, so a path can end in the middle of the name: the part that is left goes too.
+  const name = parts[parts.length - 1];
+  const cut = [...name].slice(0, -1).reduceRight((rest, ch) => `${quoteRe(ch)}${rest ? `(?:${rest})?` : ""}`, "");
+  const lastSeg = seg.pop();
+  const end = `(?:${lastSeg}(?![\\w-])${cut ? `|${cut}(?=…|["'<&]|$)` : ""})`;
   const root = drive ? `(?:${drive}(?::|%3a)${SEP}|(?:/mnt)?/${drive}/)` : "/";
-  return new RegExp(`(?:file:/*(?=/)|file:/+(?=[a-z](?::|%3a))|(?<![\\w.~-]))${root}${seg.join(SEP)}(?![\\w-])`, "gi");
+  return new RegExp(`(?:file:/*(?=/)|file:/+(?=[a-z](?::|%3a))|(?<![\\w.~-]))${root}${[...seg, end].join(SEP)}`, "gi");
 }
 
 /** The folders that must never be named: the user's home, however the system spells it, and any given (the history folder). */
